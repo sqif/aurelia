@@ -1,0 +1,16 @@
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+
+# private: never goes to GitHub
+local_settings.toml
+.env
+.streamlit/secrets.toml
+uploads/
+decisions*.json
+decisions*.csv
+
+# tools on this computer
+.claude/
+.superpowers/

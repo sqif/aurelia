@@ -1,0 +1,3 @@
+# Copy this file to local_settings.toml ONLY on your own computer.
+# local_settings.toml never goes to GitHub. Without it, uploads are off.
+allow_uploads = true

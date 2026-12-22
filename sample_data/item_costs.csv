@@ -1,0 +1,15 @@
+product_id,product_name,category,unit_cost_aed,effective_from
+P01,Espresso,Coffee,2.40,2026-01-01
+P02,Flat White,Coffee,4.60,2026-01-01
+P03,Latte,Coffee,5.00,2026-01-01
+P04,Spanish Latte,Coffee,13.40,2026-01-01
+P05,Iced Americano,Coffee,3.10,2026-01-01
+P06,Karak Chai,Other drinks,1.50,2026-01-01
+P07,Fresh Orange Juice,Other drinks,10.80,2026-01-01
+P08,Butter Croissant,Food,4.10,2026-01-01
+P08,Butter Croissant,Food,5.60,2026-05-01
+P08,Butter Croissant,Food,7.30,2026-09-01
+P09,Za'atar Manakish,Food,3.90,2026-01-01
+P10,Avocado Toast,Food,11.20,2026-01-01
+P11,Chicken Halloumi Sandwich,Food,10.40,2026-01-01
+P12,Date Cake,Food,6.20,2026-01-01

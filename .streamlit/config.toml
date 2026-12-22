@@ -1,0 +1,6 @@
+[browser]
+# do not send usage statistics to Streamlit
+gatherUsageStats = false
+
+[server]
+showEmailPrompt = false

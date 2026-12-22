@@ -1,0 +1,748 @@
+expense_date,category,amount_aed,covers
+2026-01-01,Cleaning,128.70,day
+2026-01-01,Delivery fees,102.13,day
+2026-01-01,Rent,19000.00,month
+2026-01-01,Software and internet,950.00,month
+2026-01-01,Urgent supply top-up,604.74,day
+2026-01-01,Utilities,3489.71,month
+2026-01-02,Cleaning,113.53,day
+2026-01-02,Delivery fees,108.74,day
+2026-01-03,Cleaning,136.38,day
+2026-01-03,Delivery fees,104.26,day
+2026-01-04,Cleaning,134.00,day
+2026-01-04,Delivery fees,93.30,day
+2026-01-05,Cleaning,123.78,day
+2026-01-05,Delivery fees,107.89,day
+2026-01-06,Cleaning,139.46,day
+2026-01-06,Delivery fees,92.86,day
+2026-01-07,Cleaning,123.04,day
+2026-01-07,Delivery fees,104.16,day
+2026-01-08,Cleaning,117.59,day
+2026-01-08,Delivery fees,117.44,day
+2026-01-08,Urgent supply top-up,671.64,day
+2026-01-09,Cleaning,134.83,day
+2026-01-09,Delivery fees,128.01,day
+2026-01-10,Cleaning,123.24,day
+2026-01-10,Delivery fees,109.73,day
+2026-01-11,Cleaning,127.35,day
+2026-01-11,Delivery fees,120.33,day
+2026-01-12,Cleaning,132.65,day
+2026-01-12,Delivery fees,109.82,day
+2026-01-13,Cleaning,110.07,day
+2026-01-13,Delivery fees,99.71,day
+2026-01-14,Cleaning,124.59,day
+2026-01-14,Delivery fees,119.77,day
+2026-01-15,Cleaning,131.23,day
+2026-01-15,Delivery fees,124.03,day
+2026-01-15,Urgent supply top-up,618.48,day
+2026-01-16,Cleaning,116.59,day
+2026-01-16,Delivery fees,116.10,day
+2026-01-17,Cleaning,111.33,day
+2026-01-17,Delivery fees,102.80,day
+2026-01-18,Cleaning,121.87,day
+2026-01-18,Delivery fees,126.74,day
+2026-01-19,Cleaning,117.30,day
+2026-01-19,Delivery fees,129.42,day
+2026-01-20,Cleaning,127.88,day
+2026-01-20,Delivery fees,95.45,day
+2026-01-21,Cleaning,118.83,day
+2026-01-21,Delivery fees,121.61,day
+2026-01-22,Cleaning,135.37,day
+2026-01-22,Delivery fees,99.87,day
+2026-01-22,Urgent supply top-up,528.22,day
+2026-01-23,Cleaning,123.63,day
+2026-01-23,Delivery fees,106.96,day
+2026-01-24,Cleaning,118.06,day
+2026-01-24,Delivery fees,126.82,day
+2026-01-25,Cleaning,139.07,day
+2026-01-25,Delivery fees,127.90,day
+2026-01-26,Cleaning,117.23,day
+2026-01-26,Delivery fees,129.48,day
+2026-01-27,Cleaning,114.08,day
+2026-01-27,Delivery fees,127.16,day
+2026-01-28,Cleaning,133.14,day
+2026-01-28,Delivery fees,113.34,day
+2026-01-29,Cleaning,137.95,day
+2026-01-29,Delivery fees,111.86,day
+2026-01-29,Urgent supply top-up,698.54,day
+2026-01-30,Cleaning,133.36,day
+2026-01-30,Delivery fees,121.71,day
+2026-01-31,Cleaning,131.78,day
+2026-01-31,Delivery fees,97.85,day
+2026-02-01,Cleaning,131.34,day
+2026-02-01,Delivery fees,94.91,day
+2026-02-01,Rent,19000.00,month
+2026-02-01,Software and internet,950.00,month
+2026-02-01,Utilities,3551.63,month
+2026-02-02,Cleaning,113.34,day
+2026-02-02,Delivery fees,106.66,day
+2026-02-03,Cleaning,132.26,day
+2026-02-03,Delivery fees,128.52,day
+2026-02-04,Cleaning,128.45,day
+2026-02-04,Delivery fees,97.29,day
+2026-02-05,Cleaning,115.01,day
+2026-02-05,Delivery fees,93.82,day
+2026-02-05,Urgent supply top-up,647.03,day
+2026-02-06,Cleaning,124.40,day
+2026-02-06,Delivery fees,103.02,day
+2026-02-07,Cleaning,136.35,day
+2026-02-07,Delivery fees,96.00,day
+2026-02-08,Cleaning,139.20,day
+2026-02-08,Delivery fees,109.54,day
+2026-02-09,Cleaning,136.80,day
+2026-02-09,Delivery fees,90.94,day
+2026-02-09,Trade licence renewal,14500.00,day
+2026-02-10,Cleaning,120.33,day
+2026-02-10,Delivery fees,118.89,day
+2026-02-11,Cleaning,120.56,day
+2026-02-11,Delivery fees,99.99,day
+2026-02-12,Cleaning,126.35,day
+2026-02-12,Delivery fees,93.02,day
+2026-02-12,Urgent supply top-up,661.40,day
+2026-02-13,Cleaning,135.01,day
+2026-02-13,Delivery fees,116.54,day
+2026-02-14,Cleaning,122.12,day
+2026-02-14,Delivery fees,119.03,day
+2026-02-15,Cleaning,134.28,day
+2026-02-15,Delivery fees,117.21,day
+2026-02-16,Cleaning,123.85,day
+2026-02-16,Delivery fees,112.17,day
+2026-02-17,Cleaning,130.83,day
+2026-02-17,Delivery fees,95.87,day
+2026-02-18,Cleaning,110.21,day
+2026-02-18,Delivery fees,97.56,day
+2026-02-19,Cleaning,136.62,day
+2026-02-19,Delivery fees,96.78,day
+2026-02-19,Urgent supply top-up,711.13,day
+2026-02-20,Cleaning,132.01,day
+2026-02-20,Delivery fees,91.72,day
+2026-02-21,Cleaning,139.20,day
+2026-02-21,Delivery fees,117.31,day
+2026-02-22,Cleaning,119.39,day
+2026-02-22,Delivery fees,92.56,day
+2026-02-23,Cleaning,137.45,day
+2026-02-23,Delivery fees,118.29,day
+2026-02-24,Cleaning,110.39,day
+2026-02-24,Delivery fees,104.67,day
+2026-02-25,Cleaning,138.31,day
+2026-02-25,Delivery fees,96.99,day
+2026-02-26,Cleaning,137.39,day
+2026-02-26,Delivery fees,107.08,day
+2026-02-26,Urgent supply top-up,721.94,day
+2026-02-27,Cleaning,137.68,day
+2026-02-27,Delivery fees,129.22,day
+2026-02-28,Cleaning,121.91,day
+2026-02-28,Delivery fees,108.31,day
+2026-03-01,Cleaning,122.26,day
+2026-03-01,Delivery fees,114.79,day
+2026-03-01,Rent,19000.00,month
+2026-03-01,Software and internet,950.00,month
+2026-03-01,Utilities,3503.47,month
+2026-03-02,Cleaning,135.11,day
+2026-03-02,Delivery fees,110.12,day
+2026-03-03,Cleaning,123.01,day
+2026-03-03,Delivery fees,124.43,day
+2026-03-04,Cleaning,124.05,day
+2026-03-04,Delivery fees,129.37,day
+2026-03-05,Cleaning,135.96,day
+2026-03-05,Delivery fees,96.99,day
+2026-03-05,Urgent supply top-up,578.65,day
+2026-03-06,Cleaning,127.99,day
+2026-03-06,Delivery fees,125.69,day
+2026-03-07,Cleaning,126.09,day
+2026-03-07,Delivery fees,95.09,day
+2026-03-08,Cleaning,113.14,day
+2026-03-08,Delivery fees,126.51,day
+2026-03-09,Cleaning,121.51,day
+2026-03-09,Delivery fees,120.59,day
+2026-03-10,Cleaning,136.01,day
+2026-03-10,Delivery fees,105.71,day
+2026-03-11,Cleaning,112.21,day
+2026-03-11,Delivery fees,106.85,day
+2026-03-12,Cleaning,124.62,day
+2026-03-12,Delivery fees,105.62,day
+2026-03-12,Urgent supply top-up,727.69,day
+2026-03-13,Cleaning,118.33,day
+2026-03-13,Delivery fees,92.94,day
+2026-03-14,Cleaning,125.82,day
+2026-03-14,Delivery fees,100.10,day
+2026-03-15,Cleaning,112.32,day
+2026-03-15,Delivery fees,110.80,day
+2026-03-16,Cleaning,124.42,day
+2026-03-16,Delivery fees,124.07,day
+2026-03-17,Cleaning,128.34,day
+2026-03-17,Delivery fees,91.87,day
+2026-03-18,Cleaning,129.47,day
+2026-03-18,Delivery fees,97.83,day
+2026-03-19,Cleaning,119.27,day
+2026-03-19,Delivery fees,109.25,day
+2026-03-19,Urgent supply top-up,636.12,day
+2026-03-21,Cleaning,134.35,day
+2026-03-21,Delivery fees,110.15,day
+2026-03-22,Cleaning,136.40,day
+2026-03-22,Delivery fees,117.48,day
+2026-03-23,Cleaning,127.42,day
+2026-03-23,Delivery fees,108.18,day
+2026-03-24,Cleaning,136.11,day
+2026-03-24,Delivery fees,105.38,day
+2026-03-25,Cleaning,129.64,day
+2026-03-25,Delivery fees,122.76,day
+2026-03-26,Cleaning,120.19,day
+2026-03-26,Delivery fees,97.56,day
+2026-03-26,Urgent supply top-up,661.92,day
+2026-03-27,Cleaning,126.50,day
+2026-03-27,Delivery fees,104.01,day
+2026-03-28,Cleaning,123.34,day
+2026-03-28,Delivery fees,126.18,day
+2026-03-29,Cleaning,118.69,day
+2026-03-29,Delivery fees,102.06,day
+2026-03-30,Cleaning,110.35,day
+2026-03-30,Delivery fees,95.33,day
+2026-03-31,Cleaning,134.70,day
+2026-03-31,Delivery fees,101.32,day
+2026-04-01,Cleaning,118.15,day
+2026-04-01,Delivery fees,116.03,day
+2026-04-01,Rent,19000.00,month
+2026-04-01,Software and internet,950.00,month
+2026-04-01,Utilities,3422.17,month
+2026-04-02,Cleaning,111.28,day
+2026-04-02,Delivery fees,105.70,day
+2026-04-02,Urgent supply top-up,689.96,day
+2026-04-03,Cleaning,122.92,day
+2026-04-03,Delivery fees,91.08,day
+2026-04-04,Cleaning,118.36,day
+2026-04-04,Delivery fees,126.11,day
+2026-04-05,Cleaning,121.11,day
+2026-04-05,Delivery fees,119.59,day
+2026-04-06,Cleaning,115.11,day
+2026-04-06,Delivery fees,105.63,day
+2026-04-07,Cleaning,134.97,day
+2026-04-07,Delivery fees,113.43,day
+2026-04-08,Cleaning,125.96,day
+2026-04-08,Delivery fees,98.92,day
+2026-04-09,Cleaning,115.31,day
+2026-04-09,Delivery fees,92.58,day
+2026-04-09,Urgent supply top-up,620.76,day
+2026-04-10,Cleaning,122.01,day
+2026-04-10,Delivery fees,120.62,day
+2026-04-11,Cleaning,119.57,day
+2026-04-11,Delivery fees,94.54,day
+2026-04-12,Cleaning,112.70,day
+2026-04-12,Delivery fees,110.73,day
+2026-04-13,Cleaning,122.24,day
+2026-04-13,Delivery fees,90.56,day
+2026-04-14,Cleaning,116.01,day
+2026-04-14,Delivery fees,110.10,day
+2026-04-15,Cleaning,133.44,day
+2026-04-15,Delivery fees,90.68,day
+2026-04-16,Cleaning,124.85,day
+2026-04-16,Delivery fees,117.92,day
+2026-04-16,Urgent supply top-up,719.58,day
+2026-04-17,Cleaning,123.32,day
+2026-04-17,Delivery fees,97.94,day
+2026-04-18,Cleaning,111.15,day
+2026-04-18,Delivery fees,102.47,day
+2026-04-19,Cleaning,113.44,day
+2026-04-19,Delivery fees,92.62,day
+2026-04-20,Cleaning,113.02,day
+2026-04-20,Delivery fees,98.84,day
+2026-04-21,Cleaning,125.48,day
+2026-04-21,Delivery fees,115.64,day
+2026-04-22,Cleaning,131.08,day
+2026-04-22,Delivery fees,125.19,day
+2026-04-23,Cleaning,121.86,day
+2026-04-23,Delivery fees,118.33,day
+2026-04-23,Urgent supply top-up,580.41,day
+2026-04-24,Cleaning,115.11,day
+2026-04-24,Delivery fees,100.81,day
+2026-04-25,Cleaning,131.48,day
+2026-04-25,Delivery fees,124.73,day
+2026-04-26,Cleaning,116.86,day
+2026-04-26,Delivery fees,94.46,day
+2026-04-27,Cleaning,137.25,day
+2026-04-27,Delivery fees,125.37,day
+2026-04-28,Cleaning,116.92,day
+2026-04-28,Delivery fees,95.60,day
+2026-04-29,Cleaning,122.46,day
+2026-04-29,Delivery fees,99.30,day
+2026-04-30,Cleaning,123.50,day
+2026-04-30,Delivery fees,121.79,day
+2026-04-30,Urgent supply top-up,742.96,day
+2026-05-01,Cleaning,113.53,day
+2026-05-01,Delivery fees,123.48,day
+2026-05-01,Rent,19000.00,month
+2026-05-01,Software and internet,950.00,month
+2026-05-01,Utilities,3716.12,month
+2026-05-02,Cleaning,116.97,day
+2026-05-02,Delivery fees,92.55,day
+2026-05-03,Cleaning,133.31,day
+2026-05-03,Delivery fees,117.21,day
+2026-05-04,Cleaning,129.24,day
+2026-05-04,Delivery fees,129.72,day
+2026-05-05,Cleaning,132.97,day
+2026-05-05,Delivery fees,105.34,day
+2026-05-06,Cleaning,119.87,day
+2026-05-06,Delivery fees,95.12,day
+2026-05-07,Cleaning,116.59,day
+2026-05-07,Delivery fees,104.14,day
+2026-05-07,Urgent supply top-up,711.43,day
+2026-05-08,Cleaning,132.25,day
+2026-05-08,Delivery fees,129.65,day
+2026-05-09,Cleaning,126.38,day
+2026-05-09,Delivery fees,121.63,day
+2026-05-10,Cleaning,110.91,day
+2026-05-10,Delivery fees,94.06,day
+2026-05-11,Cleaning,129.08,day
+2026-05-11,Delivery fees,107.47,day
+2026-05-13,Cleaning,117.51,day
+2026-05-13,Delivery fees,127.89,day
+2026-05-14,Cleaning,121.38,day
+2026-05-14,Delivery fees,114.32,day
+2026-05-14,Urgent supply top-up,698.06,day
+2026-05-15,Cleaning,133.63,day
+2026-05-15,Delivery fees,104.26,day
+2026-05-16,Cleaning,128.21,day
+2026-05-16,Delivery fees,98.84,day
+2026-05-17,Cleaning,128.89,day
+2026-05-17,Delivery fees,124.83,day
+2026-05-18,Cleaning,111.29,day
+2026-05-18,Delivery fees,105.90,day
+2026-05-19,Cleaning,122.10,day
+2026-05-19,Delivery fees,122.71,day
+2026-05-20,Cleaning,124.69,day
+2026-05-20,Delivery fees,92.19,day
+2026-05-21,Cleaning,125.10,day
+2026-05-21,Delivery fees,103.20,day
+2026-05-21,Urgent supply top-up,529.64,day
+2026-05-22,Cleaning,128.00,day
+2026-05-22,Delivery fees,121.59,day
+2026-05-23,Cleaning,110.28,day
+2026-05-23,Delivery fees,99.49,day
+2026-05-24,Cleaning,129.66,day
+2026-05-24,Delivery fees,117.79,day
+2026-05-25,Cleaning,110.56,day
+2026-05-25,Delivery fees,112.32,day
+2026-05-26,Cleaning,123.42,day
+2026-05-26,Delivery fees,127.15,day
+2026-05-27,Cleaning,129.77,day
+2026-05-27,Delivery fees,111.76,day
+2026-05-28,Cleaning,124.10,day
+2026-05-28,Delivery fees,99.34,day
+2026-05-28,Urgent supply top-up,650.94,day
+2026-05-29,Cleaning,115.14,day
+2026-05-29,Delivery fees,125.00,day
+2026-05-30,Cleaning,121.46,day
+2026-05-30,Delivery fees,101.39,day
+2026-05-31,Cleaning,134.39,day
+2026-05-31,Delivery fees,94.61,day
+2026-06-01,Cleaning,119.14,day
+2026-06-01,Delivery fees,109.54,day
+2026-06-01,Rent,19000.00,month
+2026-06-01,Software and internet,950.00,month
+2026-06-01,Utilities,5561.78,month
+2026-06-02,Cleaning,116.28,day
+2026-06-02,Delivery fees,96.17,day
+2026-06-03,Cleaning,135.65,day
+2026-06-03,Delivery fees,126.02,day
+2026-06-04,Cleaning,120.11,day
+2026-06-04,Delivery fees,124.56,day
+2026-06-04,Urgent supply top-up,593.94,day
+2026-06-05,Cleaning,126.17,day
+2026-06-05,Delivery fees,105.08,day
+2026-06-06,Cleaning,121.82,day
+2026-06-06,Delivery fees,91.92,day
+2026-06-07,Cleaning,119.56,day
+2026-06-07,Delivery fees,99.39,day
+2026-06-08,Cleaning,137.90,day
+2026-06-08,Delivery fees,129.73,day
+2026-06-09,Cleaning,117.67,day
+2026-06-09,Delivery fees,129.82,day
+2026-06-10,Cleaning,115.15,day
+2026-06-10,Delivery fees,117.53,day
+2026-06-11,Cleaning,128.81,day
+2026-06-11,Delivery fees,113.81,day
+2026-06-11,Urgent supply top-up,659.00,day
+2026-06-12,Cleaning,119.22,day
+2026-06-12,Delivery fees,114.63,day
+2026-06-13,Cleaning,122.53,day
+2026-06-13,Delivery fees,129.75,day
+2026-06-14,Cleaning,127.50,day
+2026-06-14,Delivery fees,117.16,day
+2026-06-15,Cleaning,132.73,day
+2026-06-15,Delivery fees,109.44,day
+2026-06-16,Cleaning,119.80,day
+2026-06-16,Delivery fees,108.06,day
+2026-06-17,Cleaning,133.39,day
+2026-06-17,Delivery fees,113.91,day
+2026-06-18,Cleaning,111.84,day
+2026-06-18,Delivery fees,103.62,day
+2026-06-18,Urgent supply top-up,553.96,day
+2026-06-19,Cleaning,130.93,day
+2026-06-19,Delivery fees,117.33,day
+2026-06-20,Cleaning,121.98,day
+2026-06-20,Delivery fees,113.26,day
+2026-06-21,Cleaning,118.58,day
+2026-06-21,Delivery fees,125.33,day
+2026-06-22,Cleaning,116.96,day
+2026-06-22,Delivery fees,96.98,day
+2026-06-23,Cleaning,114.36,day
+2026-06-23,Delivery fees,91.06,day
+2026-06-23,Equipment repair,3800.00,day
+2026-06-24,Cleaning,137.23,day
+2026-06-24,Delivery fees,104.98,day
+2026-06-25,Cleaning,127.04,day
+2026-06-25,Delivery fees,109.53,day
+2026-06-25,Urgent supply top-up,664.01,day
+2026-06-26,Cleaning,125.48,day
+2026-06-26,Delivery fees,93.18,day
+2026-06-27,Cleaning,130.37,day
+2026-06-27,Delivery fees,124.69,day
+2026-06-28,Cleaning,135.97,day
+2026-06-28,Delivery fees,97.24,day
+2026-06-29,Cleaning,114.20,day
+2026-06-29,Delivery fees,118.03,day
+2026-06-30,Cleaning,122.42,day
+2026-06-30,Delivery fees,121.43,day
+2026-07-01,Cleaning,132.44,day
+2026-07-01,Delivery fees,97.07,day
+2026-07-01,Rent,19000.00,month
+2026-07-01,Software and internet,950.00,month
+2026-07-01,Utilities,5528.03,month
+2026-07-02,Cleaning,120.95,day
+2026-07-02,Delivery fees,118.94,day
+2026-07-02,Urgent supply top-up,648.37,day
+2026-07-03,Cleaning,127.23,day
+2026-07-03,Delivery fees,104.44,day
+2026-07-04,Cleaning,132.10,day
+2026-07-04,Delivery fees,123.13,day
+2026-07-05,Cleaning,114.79,day
+2026-07-05,Delivery fees,95.01,day
+2026-07-06,Cleaning,125.90,day
+2026-07-06,Delivery fees,119.04,day
+2026-07-07,Cleaning,115.04,day
+2026-07-07,Delivery fees,110.91,day
+2026-07-08,Cleaning,133.02,day
+2026-07-08,Delivery fees,90.37,day
+2026-07-09,Cleaning,115.63,day
+2026-07-09,Delivery fees,111.13,day
+2026-07-09,Urgent supply top-up,679.04,day
+2026-07-10,Cleaning,135.02,day
+2026-07-10,Delivery fees,107.67,day
+2026-07-11,Cleaning,122.34,day
+2026-07-11,Delivery fees,114.44,day
+2026-07-12,Cleaning,116.94,day
+2026-07-12,Delivery fees,102.03,day
+2026-07-13,Cleaning,116.22,day
+2026-07-13,Delivery fees,98.16,day
+2026-07-14,Cleaning,118.53,day
+2026-07-14,Delivery fees,95.59,day
+2026-07-15,Cleaning,137.81,day
+2026-07-15,Delivery fees,103.30,day
+2026-07-16,Cleaning,121.60,day
+2026-07-16,Delivery fees,120.07,day
+2026-07-16,Urgent supply top-up,679.69,day
+2026-07-17,Cleaning,125.99,day
+2026-07-17,Delivery fees,125.14,day
+2026-07-18,Cleaning,114.40,day
+2026-07-18,Delivery fees,101.74,day
+2026-07-19,Cleaning,125.41,day
+2026-07-19,Delivery fees,104.66,day
+2026-07-20,Cleaning,139.64,day
+2026-07-20,Delivery fees,105.42,day
+2026-07-21,Cleaning,130.23,day
+2026-07-21,Delivery fees,110.32,day
+2026-07-22,Cleaning,129.35,day
+2026-07-22,Delivery fees,94.82,day
+2026-07-23,Cleaning,129.12,day
+2026-07-23,Delivery fees,123.64,day
+2026-07-23,Urgent supply top-up,758.95,day
+2026-07-24,Cleaning,132.20,day
+2026-07-24,Delivery fees,94.41,day
+2026-07-25,Cleaning,116.61,day
+2026-07-25,Delivery fees,127.13,day
+2026-07-26,Cleaning,138.63,day
+2026-07-26,Delivery fees,99.61,day
+2026-07-27,Cleaning,124.57,day
+2026-07-27,Delivery fees,94.84,day
+2026-07-28,Cleaning,136.04,day
+2026-07-28,Delivery fees,100.53,day
+2026-07-29,Cleaning,116.82,day
+2026-07-29,Delivery fees,110.97,day
+2026-07-30,Cleaning,136.89,day
+2026-07-30,Delivery fees,98.50,day
+2026-07-30,Urgent supply top-up,605.92,day
+2026-07-31,Cleaning,134.43,day
+2026-07-31,Delivery fees,92.38,day
+2026-08-01,Cleaning,117.41,day
+2026-08-01,Delivery fees,100.14,day
+2026-08-01,Rent,19000.00,month
+2026-08-01,Software and internet,950.00,month
+2026-08-01,Utilities,5367.69,month
+2026-08-02,Cleaning,115.60,day
+2026-08-02,Delivery fees,95.87,day
+2026-08-03,Cleaning,120.83,day
+2026-08-03,Delivery fees,104.75,day
+2026-08-04,Cleaning,134.57,day
+2026-08-04,Delivery fees,98.81,day
+2026-08-05,Cleaning,120.82,day
+2026-08-05,Delivery fees,107.03,day
+2026-08-06,Cleaning,110.08,day
+2026-08-06,Delivery fees,115.58,day
+2026-08-06,Urgent supply top-up,699.55,day
+2026-08-07,Cleaning,136.19,day
+2026-08-07,Delivery fees,107.51,day
+2026-08-08,Cleaning,123.04,day
+2026-08-08,Delivery fees,117.43,day
+2026-08-09,Cleaning,120.58,day
+2026-08-09,Delivery fees,117.03,day
+2026-08-10,Cleaning,134.06,day
+2026-08-10,Delivery fees,124.99,day
+2026-08-11,Cleaning,126.80,day
+2026-08-11,Delivery fees,120.14,day
+2026-08-12,Cleaning,114.97,day
+2026-08-12,Delivery fees,110.63,day
+2026-08-13,Cleaning,127.57,day
+2026-08-13,Delivery fees,126.05,day
+2026-08-13,Urgent supply top-up,588.43,day
+2026-08-14,Cleaning,119.20,day
+2026-08-14,Delivery fees,111.33,day
+2026-08-15,Cleaning,119.59,day
+2026-08-15,Delivery fees,124.11,day
+2026-08-16,Cleaning,119.56,day
+2026-08-16,Delivery fees,129.27,day
+2026-08-17,Cleaning,111.76,day
+2026-08-17,Delivery fees,93.23,day
+2026-08-18,Cleaning,124.36,day
+2026-08-18,Delivery fees,107.76,day
+2026-08-19,Cleaning,131.73,day
+2026-08-19,Delivery fees,119.05,day
+2026-08-20,Cleaning,134.62,day
+2026-08-20,Delivery fees,101.92,day
+2026-08-20,Urgent supply top-up,580.15,day
+2026-08-21,Cleaning,126.08,day
+2026-08-21,Delivery fees,102.94,day
+2026-08-22,Cleaning,123.59,day
+2026-08-22,Delivery fees,94.48,day
+2026-08-23,Cleaning,127.62,day
+2026-08-23,Delivery fees,117.85,day
+2026-08-24,Cleaning,137.49,day
+2026-08-24,Delivery fees,115.36,day
+2026-08-25,Cleaning,134.56,day
+2026-08-25,Delivery fees,111.42,day
+2026-08-26,Cleaning,110.48,day
+2026-08-26,Delivery fees,104.28,day
+2026-08-27,Cleaning,117.16,day
+2026-08-27,Delivery fees,105.09,day
+2026-08-27,Urgent supply top-up,613.11,day
+2026-08-28,Cleaning,127.74,day
+2026-08-28,Delivery fees,93.30,day
+2026-08-29,Cleaning,135.86,day
+2026-08-29,Delivery fees,122.31,day
+2026-08-30,Cleaning,125.98,day
+2026-08-30,Delivery fees,111.47,day
+2026-08-31,Cleaning,110.59,day
+2026-08-31,Delivery fees,128.09,day
+2026-09-01,Cleaning,117.72,day
+2026-09-01,Delivery fees,98.82,day
+2026-09-01,Rent,19000.00,month
+2026-09-01,Software and internet,950.00,month
+2026-09-01,Utilities,5369.54,month
+2026-09-02,Cleaning,135.98,day
+2026-09-02,Delivery fees,109.93,day
+2026-09-03,Cleaning,138.05,day
+2026-09-03,Delivery fees,90.37,day
+2026-09-03,Urgent supply top-up,585.03,day
+2026-09-04,Cleaning,126.71,day
+2026-09-04,Delivery fees,127.49,day
+2026-09-05,Cleaning,126.27,day
+2026-09-05,Delivery fees,119.76,day
+2026-09-06,Cleaning,125.54,day
+2026-09-06,Delivery fees,110.50,day
+2026-09-07,Cleaning,116.99,day
+2026-09-07,Delivery fees,92.02,day
+2026-09-08,Cleaning,132.34,day
+2026-09-08,Delivery fees,101.61,day
+2026-09-09,Cleaning,121.32,day
+2026-09-09,Delivery fees,129.44,day
+2026-09-10,Cleaning,125.36,day
+2026-09-10,Delivery fees,101.11,day
+2026-09-10,Urgent supply top-up,747.79,day
+2026-09-11,Cleaning,131.30,day
+2026-09-11,Delivery fees,99.11,day
+2026-09-12,Cleaning,112.29,day
+2026-09-12,Delivery fees,94.49,day
+2026-09-13,Cleaning,128.44,day
+2026-09-13,Delivery fees,127.34,day
+2026-09-14,Cleaning,118.50,day
+2026-09-14,Delivery fees,104.31,day
+2026-09-15,Cleaning,113.34,day
+2026-09-15,Delivery fees,100.42,day
+2026-09-16,Cleaning,125.81,day
+2026-09-16,Delivery fees,96.96,day
+2026-09-17,Cleaning,110.74,day
+2026-09-17,Delivery fees,124.00,day
+2026-09-17,Urgent supply top-up,617.48,day
+2026-09-18,Cleaning,136.27,day
+2026-09-18,Delivery fees,103.64,day
+2026-09-19,Cleaning,126.16,day
+2026-09-19,Delivery fees,105.66,day
+2026-09-20,Cleaning,121.82,day
+2026-09-20,Delivery fees,107.77,day
+2026-09-21,Cleaning,132.93,day
+2026-09-21,Delivery fees,122.38,day
+2026-09-22,Cleaning,117.89,day
+2026-09-22,Delivery fees,113.34,day
+2026-09-23,Cleaning,112.60,day
+2026-09-23,Delivery fees,111.57,day
+2026-09-24,Cleaning,139.24,day
+2026-09-24,Delivery fees,100.78,day
+2026-09-24,Urgent supply top-up,528.95,day
+2026-09-25,Cleaning,113.98,day
+2026-09-25,Delivery fees,105.78,day
+2026-09-26,Cleaning,116.65,day
+2026-09-26,Delivery fees,104.93,day
+2026-09-27,Cleaning,118.82,day
+2026-09-27,Delivery fees,91.95,day
+2026-09-28,Cleaning,129.66,day
+2026-09-28,Delivery fees,127.97,day
+2026-09-29,Cleaning,129.26,day
+2026-09-29,Delivery fees,122.83,day
+2026-09-30,Cleaning,118.73,day
+2026-09-30,Delivery fees,114.43,day
+2026-10-01,Cleaning,119.64,day
+2026-10-01,Delivery fees,106.89,day
+2026-10-01,Rent,19000.00,month
+2026-10-01,Software and internet,950.00,month
+2026-10-01,Urgent supply top-up,552.25,day
+2026-10-01,Utilities,3506.88,month
+2026-10-02,Cleaning,120.43,day
+2026-10-02,Delivery fees,91.32,day
+2026-10-03,Cleaning,114.24,day
+2026-10-03,Delivery fees,95.73,day
+2026-10-04,Cleaning,114.89,day
+2026-10-04,Delivery fees,96.24,day
+2026-10-05,Cleaning,128.99,day
+2026-10-05,Delivery fees,107.18,day
+2026-10-06,Cleaning,121.35,day
+2026-10-06,Delivery fees,95.90,day
+2026-10-07,Cleaning,119.79,day
+2026-10-07,Delivery fees,117.32,day
+2026-10-08,Cleaning,117.15,day
+2026-10-08,Delivery fees,120.75,day
+2026-10-08,Urgent supply top-up,719.83,day
+2026-10-09,Cleaning,128.61,day
+2026-10-09,Delivery fees,92.68,day
+2026-10-10,Cleaning,123.14,day
+2026-10-10,Delivery fees,91.73,day
+2026-10-11,Cleaning,130.28,day
+2026-10-11,Delivery fees,113.03,day
+2026-10-12,Cleaning,118.84,day
+2026-10-12,Delivery fees,95.38,day
+2026-10-13,Cleaning,112.93,day
+2026-10-13,Delivery fees,99.33,day
+2026-10-14,Cleaning,116.07,day
+2026-10-14,Delivery fees,105.61,day
+2026-10-15,Cleaning,118.96,day
+2026-10-15,Delivery fees,112.16,day
+2026-10-15,Urgent supply top-up,735.38,day
+2026-10-16,Cleaning,134.70,day
+2026-10-16,Delivery fees,108.17,day
+2026-10-17,Cleaning,134.46,day
+2026-10-17,Delivery fees,90.85,day
+2026-10-18,Cleaning,134.39,day
+2026-10-18,Delivery fees,123.66,day
+2026-10-19,Cleaning,124.40,day
+2026-10-19,Delivery fees,108.24,day
+2026-10-20,Cleaning,126.49,day
+2026-10-20,Delivery fees,116.69,day
+2026-10-21,Cleaning,120.90,day
+2026-10-21,Delivery fees,92.06,day
+2026-10-22,Cleaning,128.12,day
+2026-10-22,Delivery fees,112.01,day
+2026-10-22,Urgent supply top-up,574.27,day
+2026-10-23,Cleaning,112.05,day
+2026-10-23,Delivery fees,92.47,day
+2026-10-24,Cleaning,134.23,day
+2026-10-24,Delivery fees,111.19,day
+2026-10-25,Cleaning,128.28,day
+2026-10-25,Delivery fees,119.45,day
+2026-10-26,Cleaning,125.41,day
+2026-10-26,Delivery fees,97.63,day
+2026-10-27,Cleaning,135.34,day
+2026-10-27,Delivery fees,102.33,day
+2026-10-28,Cleaning,124.25,day
+2026-10-28,Delivery fees,123.08,day
+2026-10-29,Cleaning,110.32,day
+2026-10-29,Delivery fees,102.39,day
+2026-10-29,Urgent supply top-up,691.61,day
+2026-10-30,Cleaning,139.11,day
+2026-10-30,Delivery fees,104.71,day
+2026-10-31,Cleaning,120.46,day
+2026-10-31,Delivery fees,100.18,day
+2026-11-01,Cleaning,127.45,day
+2026-11-01,Delivery fees,125.44,day
+2026-11-01,Rent,19000.00,month
+2026-11-01,Software and internet,950.00,month
+2026-11-01,Utilities,3745.48,month
+2026-11-02,Cleaning,139.22,day
+2026-11-02,Delivery fees,112.96,day
+2026-11-03,Cleaning,129.91,day
+2026-11-03,Delivery fees,114.43,day
+2026-11-04,Cleaning,138.16,day
+2026-11-04,Delivery fees,122.95,day
+2026-11-05,Cleaning,135.76,day
+2026-11-05,Delivery fees,110.78,day
+2026-11-05,Urgent supply top-up,753.41,day
+2026-11-06,Cleaning,112.35,day
+2026-11-06,Delivery fees,109.20,day
+2026-11-07,Cleaning,125.75,day
+2026-11-07,Delivery fees,97.18,day
+2026-11-08,Cleaning,125.60,day
+2026-11-08,Delivery fees,109.64,day
+2026-11-09,Cleaning,125.20,day
+2026-11-09,Delivery fees,98.16,day
+2026-11-10,Cleaning,134.93,day
+2026-11-10,Delivery fees,112.82,day
+2026-11-11,Cleaning,125.48,day
+2026-11-11,Delivery fees,97.91,day
+2026-11-12,Cleaning,135.60,day
+2026-11-12,Delivery fees,90.12,day
+2026-11-12,Urgent supply top-up,554.57,day
+2026-11-13,Cleaning,124.59,day
+2026-11-13,Delivery fees,128.01,day
+2026-11-14,Cleaning,110.90,day
+2026-11-14,Delivery fees,108.57,day
+2026-11-15,Cleaning,133.27,day
+2026-11-15,Delivery fees,105.68,day
+2026-11-16,Cleaning,136.39,day
+2026-11-16,Delivery fees,113.50,day
+2026-11-17,Cleaning,117.69,day
+2026-11-17,Delivery fees,129.35,day
+2026-11-18,Cleaning,124.25,day
+2026-11-18,Delivery fees,123.31,day
+2026-11-19,Cleaning,127.10,day
+2026-11-19,Delivery fees,113.80,day
+2026-11-19,Urgent supply top-up,683.47,day
+2026-11-20,Cleaning,138.78,day
+2026-11-20,Delivery fees,92.38,day
+2026-11-21,Cleaning,137.13,day
+2026-11-21,Delivery fees,115.41,day
+2026-11-22,Cleaning,134.15,day
+2026-11-22,Delivery fees,114.70,day
+2026-11-23,Cleaning,127.92,day
+2026-11-23,Delivery fees,114.45,day
+2026-11-24,Cleaning,111.90,day
+2026-11-24,Delivery fees,91.30,day
+2026-11-25,Cleaning,128.30,day
+2026-11-25,Delivery fees,96.93,day
+2026-11-26,Cleaning,139.19,day
+2026-11-26,Delivery fees,114.92,day
+2026-11-26,Urgent supply top-up,708.18,day
+2026-11-27,Cleaning,110.66,day
+2026-11-27,Delivery fees,96.57,day
+2026-11-28,Cleaning,126.93,day
+2026-11-28,Delivery fees,105.96,day
+2026-11-29,Cleaning,112.36,day
+2026-11-29,Delivery fees,108.62,day
+2026-11-30,Cleaning,135.70,day
+2026-11-30,Delivery fees,112.84,day
