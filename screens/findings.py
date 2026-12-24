@@ -8,8 +8,8 @@ from screens import shared
 
 
 @st.cache_data(show_spinner="Checking the data...")
-def results_for(lines, costs):
-    return findings.run_checks(lines, costs)
+def results_for(lines, costs, expenses, inventory, shifts, customers):
+    return findings.run_checks(lines, costs, expenses, inventory, shifts, customers)
 
 
 def decide(finding, decision, data):
@@ -67,7 +67,8 @@ def show_details(finding, data, decided):
 
 st.title("Findings")
 chosen = shared.choose_data(needs_costs=False)
-results = results_for(chosen.lines, chosen.costs)
+results = results_for(chosen.lines, chosen.costs, *(chosen.table(kind) for kind in
+                      ("expenses", "inventory", "staff_shifts", "customers")))
 ranked = findings.ranked(results)
 log = shared.read_log()
 if "not_saved" in st.session_state:
@@ -76,8 +77,8 @@ if "not_saved" in st.session_state:
 
 if ranked:
     st.markdown("Biggest problems first. Less certain ones are moved down.")
-    st.caption("Amounts are before rent, wages and other expenses. Two findings can be about the same money, "
-               "so do not add them up.")
+    st.caption("Amounts found in sales are gross profit, before rent, wages and other expenses. Amounts found "
+               "in costs are money spent. Two findings can be about the same money, so do not add them up.")
 else:
     st.info("No problems to show. The table below says what was checked.")
 

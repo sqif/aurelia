@@ -9,13 +9,22 @@ SAMPLES = Path(__file__).resolve().parent.parent / "sample_data"
 FAKE_LABEL = "**FAKE DATA:** Creekside Coffee does not exist. Every figure is invented."
 
 
+OTHER_KINDS = ("expenses", "inventory", "customers", "staff_shifts")
+
+
+def _load(kind):
+    raw = load.read_csv((SAMPLES / checks.FILE_NAMES[kind]).read_bytes())
+    return checks.CHECKS[kind](raw, load.guess_mapping(raw.columns, kind))
+
+
 def load_sample():
     """The checked sales and item costs of the fake café."""
-    results = []
-    for kind, check in (("sales", checks.check_sales), ("item_costs", checks.check_item_costs)):
-        raw = load.read_csv((SAMPLES / checks.FILE_NAMES[kind]).read_bytes())
-        results.append(check(raw, load.guess_mapping(raw.columns, kind)))
-    return results
+    return [_load("sales"), _load("item_costs")]
+
+
+def load_others():
+    """The checked files added in step 6, by kind."""
+    return {kind: _load(kind) for kind in OTHER_KINDS}
 
 
 @lru_cache(maxsize=1)

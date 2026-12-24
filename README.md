@@ -6,8 +6,8 @@ recommendations backed by evidence.
 > **The sample data is FAKE.** Creekside Coffee does not exist, and every figure in
 > `sample_data/` is invented. It shows the method, not real savings.
 
-**Status:** step 5 of 10. The app loads sales and item costs, reports missing data, shows
-profit figures and charts, and lists ranked problems with their evidence. The owner approves
+**Status:** step 6 of 10. The app loads sales, item costs, expenses, stock counts, loyalty members and
+shifts, reports missing data, shows gross and operating profit with charts, and lists ranked problems with their evidence. The owner approves
 or rejects each one. That only saves the decision, and changes nothing else.
 
 ## Run it (Windows)

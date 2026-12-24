@@ -42,5 +42,5 @@ def test_private_copy_offers_upload(monkeypatch):
     app = open_app(monkeypatch, True)
     app.radio[0].set_value("My own files").run()
     assert not app.exception
-    assert len(app.get("file_uploader")) == 2
+    assert len(app.get("file_uploader")) == 6  # one for each file
     assert not any("FAKE DATA" in w.value for w in app.warning)

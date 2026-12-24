@@ -19,17 +19,34 @@ class View:
     months: pd.DataFrame
     products: pd.DataFrame
     days: pd.DataFrame
+    # Operating profit. All None when there are no running costs or only some products are picked.
+    operating: pd.Series | None = None
+    operating_months: pd.DataFrame | None = None
+    missing: list | None = None  # why operating profit is incomplete
 
 
-def figures(lines, start, end, products):
+def figures(lines, start, end, products, running=None):
     """Filter the sales lines (no products picked means all), then ask calculate.py."""
     day = lines["sold_at"].dt.normalize()
     keep = day.between(pd.Timestamp(start), pd.Timestamp(end))
     if products:
         keep &= lines["product_id"].isin(products)
     rows = lines[keep]
-    return View(len(rows), calculate.total(rows), calculate.by_month(rows),
+    view = View(len(rows), calculate.total(rows), calculate.by_month(rows),
                 calculate.by_product(rows), calculate.by_day(rows))
+    if running is not None and not products:  # running costs cannot be split between products
+        view.operating = calculate.operating(rows, running, start, end)
+        view.operating_months = calculate.operating_by_month(rows, running, start, end)
+        view.missing = running.missing(start, end)
+    return view
+
+
+def gap(reason, days):
+    """One reason operating profit is incomplete, with the dates it applies to."""
+    listed = ", ".join(f"{d.day} {d:%b %Y}" for d in days[:3])
+    if len(days) > 3:
+        listed += f" and {len(days) - 3:,} more days"
+    return f"{reason} ({listed})."
 
 
 def product_names(lines, costs):

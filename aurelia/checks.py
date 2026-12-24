@@ -13,9 +13,19 @@ from datetime import date
 
 import pandas as pd
 
+from aurelia.calculate import stock_difference
 from aurelia.load import COLUMNS
 
-FILE_NAMES = {"sales": "sales.csv", "item_costs": "item_costs.csv"}
+FILE_NAMES = {"sales": "sales.csv", "item_costs": "item_costs.csv", "expenses": "expenses.csv",
+              "inventory": "inventory.csv", "customers": "customers.csv", "staff_shifts": "staff_shifts.csv"}
+
+# Expense categories with these words are already counted in staff_shifts.csv or item_costs.csv
+COUNTED_ELSEWHERE = r"wage|salar|payroll|staff cost|ingredient"
+# Counted as expenses, but they may partly be ingredients that item cost already has
+MAY_OVERLAP = r"suppl|top.?up"
+STOCK_TOLERANCE = 0.01  # a smaller difference is only rounding
+LONGEST_SHIFT_HOURS = 16
+CLOCK = r"^(?P<h>\d{1,2}):(?P<m>\d{2})(?::\d{2})?$"
 
 ISO_DATE = r"^(?P<y>\d{4})-(?P<m>\d{1,2})-(?P<d>\d{1,2})(?:[ T](?P<t>\d{1,2}:\d{2}(?::\d{2})?))?$"
 LOCAL_DATE = r"^(?P<a>\d{1,2})[/.-](?P<b>\d{1,2})[/.-](?P<y>\d{4})(?: (?P<t>\d{1,2}:\d{2}(?::\d{2})?))?$"
@@ -33,6 +43,8 @@ class Result:
     rejected: pd.DataFrame = field(default_factory=pd.DataFrame)
     issues: list = field(default_factory=list)
     needs_date_order: bool = False
+    # Dates of rows that were set aside and so are missing from the totals. NaT = date unreadable.
+    lost: pd.Series = field(default_factory=lambda: pd.Series(dtype="datetime64[ns]"))
 
     @property
     def can_continue(self):
@@ -113,13 +125,20 @@ class _SetAside:
         self.name = name
         self.reason = pd.Series("", index=table.index)
         self.issues = []
+        self.harmless = set()  # reasons that leave nothing out of the totals
 
-    def add(self, bad, reason, summary, level="Warning"):
+    def add(self, bad, reason, summary, level="Warning", harmless=False):
         new = bad & (self.reason == "")
+        if harmless:
+            self.harmless.add(reason)
         if new.any():
             self.reason[new] = reason
             count = int(new.sum())
             self.issues.append(Issue(level, f"{self.name}: {_plural(count, 'row')} set aside, {summary}."))
+
+    def lost(self, dates):
+        """The dates of the rows whose figures are now missing from the totals."""
+        return dates[(self.reason != "") & ~self.reason.isin(self.harmless)].dt.normalize()
 
     def split(self):
         bad = self.reason != ""
@@ -240,3 +259,194 @@ def check_together(sales, costs):
     message = (f"No cost in force for some sales of: {products}. Profit will cover only "
                f"{share:.1f}% of sales. A missing cost is never treated as zero.")
     return [Issue("Warning", message)], share
+
+
+# ---- The four files added in step 6 ----
+
+def _start(raw, mapping, kind, date_column, day_first):
+    """The matched table and its dates. Returns (table, dates, result); result is set when it must stop."""
+    table, issues = _prepare(raw, mapping, kind)
+    if table is None:
+        return None, None, Result(issues=issues)
+    dates, needs_order = parse_dates(table[date_column], day_first)
+    if needs_order:
+        issues.append(Issue("Stop", f"{FILE_NAMES[kind]}: dates such as 03/04/2026 can be read two ways. "
+                                    "Say which comes first."))
+        return None, None, Result(issues=issues, needs_date_order=True)
+    return table, dates, Result(issues=issues)
+
+
+def _common(aside, table, required, dates, today):
+    aside.add((table[required] == "").any(axis=1), "blank cell", "because of a blank cell")
+    aside.add(dates.isna(), "unreadable date", "because the date could not be read")
+    aside.add(dates.dt.normalize() > pd.Timestamp(today or date.today()), "date in the future",
+              "because the date is in the future")
+
+
+def _finish(result, table, aside, dates):
+    """Set the bad rows aside. Returns a mask of good rows, or None when none are left."""
+    result.lost = aside.lost(dates)
+    good, result.rejected = aside.split()
+    result.issues += aside.issues
+    if not good.any():
+        result.issues.append(Issue("Stop", f"{aside.name}: no usable rows are left."))
+        return None
+    return good
+
+
+def check_expenses(raw, mapping, day_first=None, today=None):
+    table, dates, result = _start(raw, mapping, "expenses", "expense_date", day_first)
+    if table is None:
+        return result
+    amount = _numbers(table["amount_aed"])
+    covers = table["covers"].str.lower()
+    elsewhere = table["category"].str.lower().str.contains(COUNTED_ELSEWHERE, regex=True)
+
+    aside = _SetAside(table, "expenses.csv")
+    _common(aside, table, COLUMNS["expenses"]["required"], dates, today)
+    aside.add(table.duplicated(), "repeated row", "as repeated rows (the first copy is kept)", harmless=True)
+    aside.add(elsewhere, "wages or ingredients",
+              "because wages and ingredients are counted in staff_shifts.csv and item_costs.csv", harmless=True)
+    aside.add(amount.isna(), "amount is not a number", "because the amount is not a number")
+    aside.add(amount < 0, "negative amount", "because the amount is negative")
+    aside.add(~covers.isin(["day", "month"]), "covers must be day or month",
+              "because 'covers' is not day or month")
+
+    good = _finish(result, table, aside, dates)
+    if good is None:
+        return result
+    clean = table[good].copy()
+    clean["expense_date"] = dates[good].dt.normalize()
+    clean["amount_aed"] = amount[good].astype(float)
+    clean["covers"] = covers[good]
+    result.clean = clean.reset_index(drop=True)
+    overlap = clean.loc[clean["category"].str.lower().str.contains(MAY_OVERLAP, regex=True), "category"]
+    if len(overlap):
+        names = ", ".join(f"'{name}'" for name in sorted(overlap.unique()))
+        result.issues.append(Issue("Note", f"expenses.csv: {names} is counted as an expense. It may partly be "
+                                           "ingredients already counted in item cost, so operating profit may "
+                                           "be a little low."))
+    return result
+
+
+def check_inventory(raw, mapping, day_first=None, today=None):
+    table, dates, result = _start(raw, mapping, "inventory", "count_date", day_first)
+    if table is None:
+        return result
+    amounts = ["opening_qty", "received_qty", "used_qty", "wasted_qty", "closing_qty", "unit_cost_aed"]
+    numbers = pd.DataFrame({c: _numbers(table[c]) for c in amounts})
+
+    aside = _SetAside(table, "inventory.csv")
+    _common(aside, table, COLUMNS["inventory"]["required"], dates, today)
+    aside.add(table.duplicated(), "repeated row", "as repeated rows (the first copy is kept)", harmless=True)
+    aside.add(numbers.isna().any(axis=1), "not a number", "because a quantity or cost is not a number")
+    aside.add((numbers < 0).any(axis=1), "negative number", "because a quantity or cost is negative")
+    aside.add(numbers["unit_cost_aed"] == 0, "cost is zero", "because the cost is zero")
+    usable = aside.reason == ""
+    keys = pd.DataFrame({"item": table["stock_item"], "day": dates.dt.normalize()})[usable]
+    clash = keys.duplicated(keep=False).reindex(table.index, fill_value=False)
+    aside.add(clash, "two different counts for the same day",
+              "because one item has two different counts for the same day")
+
+    good = _finish(result, table, aside, dates)
+    if good is None:
+        return result
+    clean = table[good].copy()
+    clean["count_date"] = dates[good].dt.normalize()
+    clean[amounts] = numbers[good].astype(float)
+    result.clean = clean.reset_index(drop=True)
+
+    wrong = int((stock_difference(result.clean).abs() > STOCK_TOLERANCE).sum())
+    if wrong:
+        result.issues.append(Issue("Warning", f"inventory.csv: {_plural(wrong, 'row')} where opening + received "
+                                              "- used - wasted does not equal closing. They are kept."))
+    return result
+
+
+def check_customers(raw, mapping, day_first=None, today=None):
+    table, dates, result = _start(raw, mapping, "customers", "joined_on", day_first)
+    if table is None:
+        return result
+    aside = _SetAside(table, "customers.csv")
+    _common(aside, table, COLUMNS["customers"]["required"], dates, today)
+    aside.add(table["customer_id"].duplicated(), "repeated member", "as repeated members (the first is kept)",
+              harmless=True)
+
+    good = _finish(result, table, aside, dates)
+    if good is None:
+        return result
+    clean = table[good].copy()
+    clean["joined_on"] = dates[good].dt.normalize()
+    result.clean = clean.reset_index(drop=True)
+    return result
+
+
+def _clock(text, allow_24=False):
+    """Minutes after midnight, or empty when the time is not a real time."""
+    parts = text.str.extract(CLOCK)
+    hours, minutes = pd.to_numeric(parts["h"]), pd.to_numeric(parts["m"])
+    total = hours * 60 + minutes
+    real = (hours <= 23) & (minutes <= 59)
+    if allow_24:
+        real |= total == 24 * 60
+    return total.where(real)
+
+
+def check_staff_shifts(raw, mapping, day_first=None, today=None):
+    table, dates, result = _start(raw, mapping, "staff_shifts", "shift_date", day_first)
+    if table is None:
+        return result
+    day = dates.dt.normalize()
+    start, end = _clock(table["start_time"]), _clock(table["end_time"], allow_24=True)
+    cost = _numbers(table["hourly_cost_aed"])
+    overnight = end < start
+    length = (end - start).where(~overnight, end - start + 24 * 60)
+    began = day + pd.to_timedelta(start, unit="min")
+    ended = began + pd.to_timedelta(length, unit="min")
+
+    aside = _SetAside(table, "staff_shifts.csv")
+    _common(aside, table, COLUMNS["staff_shifts"]["required"], dates, today)
+    aside.add(table.duplicated(), "repeated row", "as repeated rows (the first copy is kept)", harmless=True)
+    aside.add(start.isna() | end.isna(), "impossible time", "because a time is not a real time")
+    aside.add(length == 0, "starts and ends at the same time", "because start and end are the same")
+    aside.add(length > LONGEST_SHIFT_HOURS * 60, "longer than 16 hours",
+              f"because the shift is longer than {LONGEST_SHIFT_HOURS} hours")
+    aside.add(cost.isna() | (cost <= 0), "hourly cost is not above zero",
+              "because the hourly cost is not a number above zero")
+    # One person cannot be on two shifts at once. The earlier one is kept.
+    usable = pd.DataFrame({"who": table["staff_id"], "began": began, "ended": ended})[aside.reason == ""]
+    usable = usable.sort_values(["who", "began"], kind="stable")
+    busy_until = usable.groupby("who")["ended"].transform(lambda s: s.cummax().shift())
+    overlap = (usable["began"] < busy_until).reindex(table.index, fill_value=False)
+    aside.add(overlap, "overlaps another shift", "because it overlaps another shift of the same person")
+
+    good = _finish(result, table, aside, dates)
+    if good is None:
+        return result
+    clean = table[good].copy()
+    clean["shift_date"] = day[good]
+    clean["started_at"], clean["ended_at"] = began[good], ended[good]
+    clean["hours"] = length[good] / 60
+    clean["hourly_cost_aed"] = cost[good].astype(float)
+    result.clean = clean.reset_index(drop=True)
+    nights = int((overnight & good).sum())
+    if nights:
+        result.issues.append(Issue("Note", f"staff_shifts.csv: {_plural(nights, 'shift')} ending after midnight, "
+                                           "counted on the day they started."))
+    return result
+
+
+def check_members(sales, customers):
+    """Customer ids on receipts that customers.csv does not list. Returns issues."""
+    if "customer_id" not in sales:
+        return []
+    ids = set(sales["customer_id"].unique()) - {""}
+    unknown = ids - set(customers["customer_id"].unique())
+    if not unknown:
+        return []
+    return [Issue("Warning", f"sales.csv: {_plural(len(unknown), 'customer id')} not listed in customers.csv. "
+                             "They are not counted as members.")]
+
+
+CHECKS = {"sales": check_sales, "item_costs": check_item_costs, "expenses": check_expenses,
+          "inventory": check_inventory, "customers": check_customers, "staff_shifts": check_staff_shifts}

@@ -4,12 +4,15 @@ Net sales    = quantity x price / 1.05    (removes 5% VAT)
 Item cost    = quantity x the cost in force on the sale date
 Gross profit = net sales - item cost      (before rent, wages and other expenses)
 Margin       = gross profit / net sales x 100
+Operating profit = gross profit - expenses - wages - wasted stock
 
 A refund takes back the sale but not the item cost: a refunded coffee was still made.
 A sale with no cost is left out of item cost, gross profit and margin. It never counts as
 zero cost. An empty figure (NaN) means "cannot be calculated", which is not the same as zero.
 Nothing is rounded here. Rounding happens only when a figure is shown.
 """
+
+import math
 
 import pandas as pd
 
@@ -154,9 +157,184 @@ def weak_day_per_month(usual, weak):
     return (usual - weak) * open_days_per_month(1)
 
 
+def stock_difference(table):
+    """What should be left in stock minus what was counted. Above 0 means stock is missing."""
+    expected = table["opening_qty"] + table["received_qty"] - table["used_qty"] - table["wasted_qty"]
+    return (expected - table["closing_qty"]).round(6)
+
+
+def expenses_by_day(expenses):
+    return expenses.groupby("expense_date")["amount_aed"].sum()
+
+
+def staff_by_hour(shifts):
+    """People on duty (person-hours) and their wages in each clock hour of each calendar day."""
+    rows = []
+    for start, end, rate in zip(shifts["started_at"], shifts["ended_at"], shifts["hourly_cost_aed"]):
+        slot = start.floor("h")
+        while slot < end:
+            share = (min(end, slot + pd.Timedelta(hours=1)) - max(start, slot)) / pd.Timedelta(hours=1)
+            rows.append((slot.normalize(), slot.hour, share, share * rate))
+            slot += pd.Timedelta(hours=1)
+    table = pd.DataFrame(rows, columns=["day", "hour", "people", "wages"])
+    return table.groupby(["day", "hour"])[["people", "wages"]].sum()
+
+
+def people_needed(sales, usual_sales_per_staff_hour, minimum):
+    """Whole people needed for these sales in one hour, never fewer than the minimum."""
+    return max(minimum, math.ceil(sales / usual_sales_per_staff_hour - 1e-9))
+
+
+def spend_per_visit(lines):
+    """Net sales per receipt, for the receipts given."""
+    visits = len(lines[["receipt_id"]].assign(day=lines["sold_at"].dt.normalize()).drop_duplicates())
+    return lines["net_sales"].sum() / visits if visits else float("nan")
+
+
+def extra_expense_per_month(usual, high):
+    """Check 6: the extra spent on one weekday, times how often it comes in a month."""
+    return (high - usual) * open_days_per_month(1)
+
+
+def extra_staff_per_month(extra_hours, hourly_cost):
+    """Check 7: extra staff hours on one weekday at one hour, times how often it comes in a month."""
+    return extra_hours * hourly_cost * open_days_per_month(1)
+
+
+def waste_above_limit_per_month(waste_cost, out_cost, limit_pct, days):
+    """Check 8: the cost of the waste beyond the allowed share of what went out."""
+    return per_month(waste_cost - out_cost * limit_pct / 100, days)
+
+
+def lost_visits_per_month(visits_before, visits_now, spend):
+    """Check 9, in net sales: the visits regulars no longer make, times what one visit brings."""
+    return (visits_before - visits_now) * spend
+
+
 def profit_share(net_sales, margin_pct):
     """About how much gross profit some net sales bring, at the given margin."""
     return net_sales * margin_pct / 100
+
+
+# ---- Running costs and operating profit (step 6) ----
+
+COSTS = ("expenses", "wages", "waste")
+LONGEST_COUNT_GAP_DAYS = 7  # a longer stretch with no stock count means waste is unknown
+
+
+class RunningCosts:
+    """Expenses, wages and wasted stock for every day from the first sale to the last.
+
+    A day whose figure is unknown is empty, never 0. self.reasons says why, for each day.
+    """
+
+    def __init__(self, lines, expenses=None, inventory=None, shifts=None):
+        """expenses, inventory and shifts are the results from checks.py, or None for no file."""
+        sold = lines["sold_at"].dt.normalize()
+        self.days = pd.date_range(sold.min(), sold.max(), name="day")
+        self.sold_days = pd.DatetimeIndex(sold.unique()).sort_values()
+        self.table = pd.DataFrame(0.0, index=self.days, columns=list(COSTS))
+        self.reasons = []  # (cost column, reason, days it applies to)
+        for column, result, name, fill in (("expenses", expenses, "expenses.csv", self._expenses),
+                                           ("wages", shifts, "staff_shifts.csv", self._wages),
+                                           ("waste", inventory, "inventory.csv", self._waste)):
+            if result is None or not result.can_continue:
+                self._gap(column, f"{name} is missing", self.days)
+                continue
+            fill(result.clean)
+            self._lost_rows(column, name, result.lost)
+        uncosted = pd.DatetimeIndex(sold[lines["unit_cost_aed"].isna()].unique())
+        if len(uncosted):
+            self.reasons.append(("gross", "some sales have no item cost", uncosted))
+
+    def _gap(self, column, reason, days):
+        days = self.days.intersection(days)
+        if len(days):
+            self.table.loc[days, column] = float("nan")
+            self.reasons.append((column, reason, days))
+
+    def _months(self, months):
+        return self.days[self.days.to_period("M").isin(months)]
+
+    def _lost_rows(self, column, name, lost):
+        if lost.isna().any():
+            self._gap(column, f"{name}: a row with an unreadable date was set aside", self.days)
+        lost = pd.DatetimeIndex(lost.dropna().unique())
+        if column == "expenses":  # a lost bill can be a whole month's rent
+            lost = self._months(lost.to_period("M"))
+        self._gap(column, f"{name}: a bad row was set aside", lost)
+
+    def _expenses(self, expenses):
+        month = expenses["expense_date"].dt.to_period("M")
+        daily = expenses[expenses["covers"] == "day"]
+        self.table["expenses"] = (daily.groupby("expense_date")["amount_aed"].sum()
+                                  .reindex(self.days, fill_value=0.0))
+        bills = expenses[expenses["covers"] == "month"]
+        monthly = bills.groupby(month[bills.index])["amount_aed"].sum()
+        each_month = self.days.to_period("M")
+        share = monthly.reindex(each_month, fill_value=0.0).to_numpy() / each_month.days_in_month
+        self.table["expenses"] += share
+
+        sold_months = self.sold_days.to_period("M").unique()
+        for m in sold_months.difference(month.unique()):
+            self._gap("expenses", "expenses.csv: no expenses at all", self._months([m]))
+        for category, rows in bills.groupby("category"):
+            missing = sold_months.intersection(month.unique()).difference(month[rows.index].unique())
+            if len(missing):
+                self._gap("expenses", f"expenses.csv: no {category} bill", self._months(missing))
+
+    def _wages(self, shifts):
+        pay = shifts["hours"] * shifts["hourly_cost_aed"]
+        self.table["wages"] = pay.groupby(shifts["shift_date"]).sum().reindex(self.days, fill_value=0.0)
+        self._gap("wages", "staff_shifts.csv: no shifts on a day with sales",
+                  self.sold_days.difference(pd.DatetimeIndex(shifts["shift_date"].unique())))
+
+    def _waste(self, inventory):
+        value = inventory["wasted_qty"] * inventory["unit_cost_aed"]
+        self.table["waste"] = value.groupby(inventory["count_date"]).sum().reindex(self.days, fill_value=0.0)
+        missing = self.days.difference(pd.DatetimeIndex(inventory["count_date"].unique()))
+        run = (missing.to_series().diff() != pd.Timedelta(days=1)).cumsum()
+        long = [day for _, days in missing.to_series().groupby(run) if len(days) > LONGEST_COUNT_GAP_DAYS
+                for day in days]
+        self._gap("waste", "inventory.csv: no stock count for more than 7 days", pd.DatetimeIndex(long))
+
+    def between(self, start, end):
+        return self.table.loc[pd.Timestamp(start):pd.Timestamp(end)]
+
+    def missing(self, start, end):
+        """Why operating profit cannot be fully calculated in this date range. Empty when it can."""
+        found = {}
+        for _, reason, days in self.reasons:
+            days = days[(days >= pd.Timestamp(start)) & (days <= pd.Timestamp(end))]
+            if len(days):
+                found[reason] = found.get(reason, days[:0]).union(days)
+        return list(found.items())
+
+
+def operating(lines, costs, start, end):
+    """The figures for all sales from start to end. lines must be every product's sales in that range.
+
+    Any unknown part leaves that figure and operating profit empty, never 0.
+    """
+    days = costs.between(start, end)
+    figures = days.sum(skipna=False)
+    uncosted = lines["unit_cost_aed"].isna().any()
+    figures["gross_profit"] = float("nan") if uncosted else lines["gross_profit"].sum()
+    figures["net_sales"] = lines["net_sales"].sum()
+    figures["item_cost"] = float("nan") if uncosted else lines["item_cost"].sum()
+    figures["operating_profit"] = figures["gross_profit"] - figures[list(COSTS)].sum(skipna=False)
+    return figures
+
+
+def operating_by_month(lines, costs, start, end):
+    """operating() for each month with a day in the range, labelled with its first day."""
+    days = costs.between(start, end).index
+    month_of_line = lines["sold_at"].dt.to_period("M")
+    rows = {}
+    for month, its_days in days.to_series().groupby(days.to_period("M")):
+        rows[month.start_time] = operating(lines[month_of_line == month], costs, its_days.iloc[0],
+                                           its_days.iloc[-1])
+    return pd.DataFrame(rows).T.rename_axis("month")
 
 
 def _cost_in_force(sales, costs):

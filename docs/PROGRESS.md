@@ -1,7 +1,7 @@
 # Progress
 
-**Now:** step 5 is built and tested (2026-12-25).
-**Next:** step 6, on **Sonnet 5.6, High**.
+**Now:** step 6 is built and tested (2026-12-25).
+**Next:** step 7, on **Opus 5.6, High**.
 
 **Not done:** my own hand calculation. Claude worked the example out by hand instead, before running it. To check it myself, see the table at the top of `tests/test_hand_example.py`.
 
@@ -14,6 +14,7 @@
 | 3 Calculations | `calculate.py` gives net sales, VAT, item cost, gross profit and margin. It matches a hand calculation done by Claude, not by me. 59 tests pass | 2026-12-24 |
 | 4 Dashboard | Overview screen with key figures, four charts, date and product filters. Chart figures equal step 3 figures. 69 tests pass | 2026-12-25 |
 | 5 Findings | Checks 1 to 5, ranked, each with its evidence. Findings and Decisions screens. Approve and Reject only write to the log. 120 tests pass | 2026-12-25 |
+| 6 Other files | All six files load. Operating profit. Checks 6 to 9. 147 tests pass | 2026-12-25 |
 
 ## The fake café (my choices)
 - **Creekside Coffee**, Dubai. Open 07:00 to 22:00 every day.
@@ -27,18 +28,20 @@
 | `screens/overview.py` | Key figures, charts and filters |
 | `screens/findings.py`, `screens/decisions.py` | Ranked problems with Approve and Reject, and the log of decisions |
 | `screens/shared.py` | Chooses the data for a screen, and where decisions are kept |
-| `aurelia/findings.py` | Checks 1 to 5, the rules and the ranking |
+| `aurelia/findings.py` | Checks 1 to 9, the rules and the ranking |
 | `aurelia/decisions.py` | Adds lines to `decisions.csv` (laptop only, ignored by Git) |
 | `aurelia/overview.py`, `aurelia/charts.py` | Filtering and formatting, and the Plotly charts. No maths |
 | `aurelia/sample.py` | Loads the fake café and recognises copies of it |
 | `aurelia/load.py` | Reads a CSV and matches column names |
-| `aurelia/checks.py` | Missing-data checks. `check_sales` and `check_item_costs` return the clean table, rows set aside and messages |
+| `aurelia/checks.py` | Missing-data checks. one function per file (`CHECKS`) returns the clean table, rows set aside and messages |
 | `aurelia/settings.py` | Uploads are off unless `local_settings.toml` says on. Also holds the VAT rate (5% unless changed) |
-| `aurelia/calculate.py` | Every financial figure, in total and by product, day and month |
+| `aurelia/calculate.py` | Every financial figure, including running costs and operating profit |
 | `show_figures.py` | Prints the fake café's figures in the terminal |
-| `tests/` | 120 tests |
+| `tests/` | 147 tests |
 
-**For step 6:** add each new check as a function in `findings.py`, add its name to `NAMES`, and add it to the list in `run_checks`. Put its AED formula in `calculate.py`. A check must return a `CheckResult`, and a `Finding` is refused unless all seven parts are there. `not_checked` needs a reason. Screens get data from `shared.choose_data`.
+**For step 7:** the analyst's figures should come from `calculate.py` (`total`, `by_product`, `by_month`, `operating`, `operating_by_month`) and `findings.run_checks`. `RunningCosts.missing()` says why operating profit is incomplete: pass that on instead of a number. Never send staff IDs.
+
+**To add a check:** add it as a function in `findings.py`, add its name to `NAMES`, and add it to the list in `run_checks`. Put its AED formula in `calculate.py`. A check must return a `CheckResult`, and a `Finding` is refused unless all seven parts are there. `not_checked` needs a reason. Screens get data from `shared.choose_data`.
 
 **For any screen:** get lines with `line_figures` once, then use `total`, `by_product`, `by_day` or `by_month`. Do no maths in the screens. The fake café always uses 5% VAT; use `settings.vat_percent()` only for the owner's own files. An empty figure (NaN) means "cannot be calculated": show it as a dash, never as 0. Always show "Before rent, wages and other expenses". The Overview reads the owner's files from `st.session_state["own"]` when `use_own` is set.
 
@@ -104,6 +107,20 @@ Claude's choices:
 - It is left empty, never 0, for a time with a gap: no file; a month with no expenses or without a monthly bill that other months have; a day with sales but no shift; more than 7 days in a row with no stock count; a bad row set aside (all months, if its date cannot be read); sales with no item cost.
 - Expense rows for wages or ingredients are set aside, because they are counted elsewhere.
 - A shift that ends before it starts ends the next day. Impossible: a time such as 25:00, start equal to end, longer than 16 hours, or one person on two shifts at once.
+
+## Results on the fake café in step 6 (rules unchanged after seeing them)
+| Figure (1 Jan to 30 Nov 2026) | AED |
+|---|---|
+| Gross profit | 1,037,907.68 |
+| Expenses | 393,308.19 |
+| Wages | 566,096.00 |
+| Wasted stock | 9,060.39 |
+| **Operating profit** | **69,443.10** |
+
+- New findings: too many staff at some afternoon times (about AED 7,026 a month) and Thursdays' daily expenses (about AED 2,832 a month).
+- Check 8 shows nothing: coffee beans missing (about AED 481 a month, 68 days since June) and milk thrown away (AED 395) are both under the AED 500 line.
+- Check 9 shows nothing. **Possible blind spot, for step 9:** the number of members grew from 71 to 468 a month, so this check cannot tell whether each member comes less often.
+- The tests took long partly because one test helper walked all 14,000 files in `.venv`. Fixed. The rest was the laptop being very busy and nearly out of memory. The app's screens never did that walk.
 
 ## Rules set in step 3
 - A refund takes back the sale but not the item's cost, because a refunded coffee was still made and usually cannot be sold again (my decision, 2026-12-24).

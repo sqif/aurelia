@@ -13,11 +13,18 @@ class Chosen:
     lines: pd.DataFrame
     costs: pd.DataFrame | None  # None when there is no usable cost file
     label: str
+    others: dict  # the step 6 files: check results by kind, None when not given
+    running: calculate.RunningCosts
+
+    def table(self, kind):
+        """The checked rows of one step 6 file, or None when it cannot be used."""
+        result = self.others.get(kind)
+        return result.clean if result and result.can_continue else None
 
 
 @st.cache_data
 def sample_results():
-    return sample.load_sample()
+    return sample.load_sample(), sample.load_others()
 
 
 def choose_data(needs_costs):
@@ -29,8 +36,9 @@ def choose_data(needs_costs):
     if use_own:
         own = st.session_state.get("own", {})
         sales, costs = own.get("sales"), own.get("item_costs")
+        others = {kind: own.get(kind) for kind in sample.OTHER_KINDS}
     else:
-        sales, costs = sample_results()
+        (sales, costs), others = sample_results()
 
     fake = not use_own or bool(sales and sales.can_continue and sample.looks_fake(sales.clean))
     if fake:
@@ -53,11 +61,20 @@ def choose_data(needs_costs):
     issues = list(sales.issues)
     if has_costs:
         issues += costs.issues + checks.check_together(sales.clean, costs.clean)[0]
+    for kind, result in others.items():
+        if result:
+            issues += result.issues
+    members = others.get("customers")
+    if members and members.can_continue:
+        issues += checks.check_members(sales.clean, members.clean)
     warnings = [i for i in issues if i.level == "Warning"]
     if warnings:
         st.warning("**Missing or incomplete data** (about the whole files)\n\n"
                    + "\n".join(f"- {i.message}" for i in warnings))
-    return Chosen(lines, costs.clean if has_costs else None, "Fake café" if fake else "My own files")
+    running = calculate.RunningCosts(lines, others.get("expenses"), others.get("inventory"),
+                                     others.get("staff_shifts"))
+    return Chosen(lines, costs.clean if has_costs else None, "Fake café" if fake else "My own files",
+                  others, running)
 
 
 def keeps_a_file():

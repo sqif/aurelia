@@ -13,6 +13,17 @@ COLUMNS = {
         "required": ["product_id", "product_name", "category", "unit_cost_aed", "effective_from"],
         "optional": [],
     },
+    "expenses": {"required": ["expense_date", "category", "amount_aed", "covers"], "optional": []},
+    "inventory": {
+        "required": ["count_date", "stock_item", "opening_qty", "received_qty", "used_qty", "wasted_qty",
+                     "closing_qty", "unit_cost_aed"],
+        "optional": [],
+    },
+    "customers": {"required": ["customer_id", "joined_on"], "optional": []},
+    "staff_shifts": {
+        "required": ["shift_date", "staff_id", "start_time", "end_time", "hourly_cost_aed"],
+        "optional": ["role"],
+    },
 }
 
 

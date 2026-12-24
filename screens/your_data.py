@@ -1,12 +1,22 @@
 """The "Your data" screen: choose files, match columns, see what is missing."""
 
+import pandas as pd
 import streamlit as st
 
-from aurelia import checks, load, settings
+from aurelia import calculate, checks, load, overview, settings
 from aurelia.sample import FAKE_LABEL, SAMPLES, looks_fake
 
 SHOW = {"Stop": st.error, "Warning": st.warning, "Note": st.info}
-LATER_FILES = "expenses.csv, inventory.csv, customers.csv and staff_shifts.csv"
+
+
+@st.cache_data
+def read(data):
+    return load.read_csv(data)
+
+
+@st.cache_data
+def check(kind, raw, mapping, day_first=None):
+    return checks.CHECKS[kind](raw, mapping, day_first=day_first)
 
 
 def match_columns(raw, kind, key):
@@ -30,19 +40,18 @@ def match_columns(raw, kind, key):
 def handle_file(kind, data, key):
     """Read, match and check one file. Returns the check result, or None."""
     try:
-        raw = load.read_csv(data)
+        raw = read(data)
     except load.LoadError as error:
         st.error(f"**Stop.** {error}")
         return None
 
     mapping = match_columns(raw, kind, key)
-    check = checks.check_sales if kind == "sales" else checks.check_item_costs
-    result = check(raw, mapping)
+    result = check(kind, raw, mapping)
     if result.needs_date_order:
         order = st.radio("Which comes first in these dates?", ["Day", "Month"], index=None,
                          horizontal=True, key=f"{key}-order")
         if order:
-            result = check(raw, mapping, day_first=order == "Day")
+            result = check(kind, raw, mapping, day_first=order == "Day")
 
     for issue in result.issues:
         SHOW[issue.level](f"**{issue.level}.** {issue.message}")
@@ -56,12 +65,26 @@ def handle_file(kind, data, key):
     return result
 
 
+def has_problem(result):
+    return result is not None and any(i.level != "Note" for i in result.issues)
+
+
+def status(result):
+    if result is None:
+        return "No file"
+    if not result.can_continue:
+        return "Stopped"
+    warnings = sum(i.level == "Warning" for i in result.issues)
+    return f"{warnings} warning{'' if warnings == 1 else 's'}" if warnings else "Ready"
+
+
 st.title("Your data")
 label = st.empty()
 
 use_own = False
+own = {}
 if settings.uploads_allowed():
-    # Remember the choice and the checked files, so the Overview screen can use them.
+    # Remember the choice and the checked files, so the other screens can use them.
     choices = ["Fake café sample", "My own files"]
     st.session_state.setdefault("which", choices[st.session_state.get("use_own", False)])
     use_own = st.radio("Which data?", choices, horizontal=True, key="which") == choices[1]
@@ -70,35 +93,57 @@ if settings.uploads_allowed():
 else:
     st.caption("Uploads are switched off on this copy. It shows the fake café only.")
 
+summary = st.empty()  # filled in once every file has been checked
 results = {}
 for kind, file_name in checks.FILE_NAMES.items():
-    st.subheader(file_name)
     if use_own:
-        upload = st.file_uploader(f"Upload {file_name}", type="csv", key=f"upload-{kind}")
-        if upload is None:
-            if kind in own:
-                results[kind] = own[kind]
-                st.info(f"Using the {file_name} you uploaded earlier. Upload again to replace it.")
-            else:
-                st.info("No file yet.")
-            continue
-        results[kind] = own[kind] = handle_file(kind, upload.getvalue(), f"{kind}-{upload.file_id}")
+        before = own.get(kind)
     else:
-        results[kind] = handle_file(kind, (SAMPLES / file_name).read_bytes(), f"{kind}-sample")
+        sample_data = (SAMPLES / file_name).read_bytes()
+        raw = read(sample_data)
+        before = check(kind, raw, load.guess_mapping(raw.columns, kind))
+    with st.expander(file_name, expanded=has_problem(before)):
+        if not use_own:
+            results[kind] = handle_file(kind, sample_data, f"{kind}-sample")
+            continue
+        upload = st.file_uploader(f"Upload {file_name}", type="csv", key=f"upload-{kind}")
+        if upload is not None:
+            results[kind] = own[kind] = handle_file(kind, upload.getvalue(), f"{kind}-{upload.file_id}")
+        elif kind in own:
+            results[kind] = own[kind]
+            st.info(f"Using the {file_name} you uploaded earlier. Upload again to replace it.")
+        else:
+            st.info("No file yet.")
 
-sales = results.get("sales")
-costs = results.get("item_costs")
-if not use_own or (sales and sales.can_continue and looks_fake(sales.clean)):
+summary.table(pd.DataFrame(
+    {"Status": [status(results.get(kind)) for kind in checks.FILE_NAMES],
+     "Rows ready": [f"{len(r.clean):,}" if (r := results.get(kind)) and r.can_continue else overview.DASH
+                    for kind in checks.FILE_NAMES]},
+    index=pd.Index(list(checks.FILE_NAMES.values()), name="File")))
+
+usable = {kind: r for kind, r in results.items() if r and r.can_continue}
+sales, costs = usable.get("sales"), usable.get("item_costs")
+if not use_own or (sales and looks_fake(sales.clean)):
     label.warning(FAKE_LABEL)
 
-st.subheader("Both files together")
-if sales and costs and sales.can_continue and costs.can_continue:
+st.subheader("The files together")
+if sales and costs:
     issues, covered = checks.check_together(sales.clean, costs.clean)
+    if "customers" in usable:
+        issues += checks.check_members(sales.clean, usable["customers"].clean)
     for issue in issues:
         SHOW[issue.level](f"**{issue.level}.** {issue.message}")
     st.metric("Share of sales that have a cost", f"{covered:.1f}%")
+
+    lines = calculate.line_figures(sales.clean, costs.clean)
+    running = calculate.RunningCosts(lines, results.get("expenses"), results.get("inventory"),
+                                     results.get("staff_shifts"))
+    missing = running.missing(running.days[0], running.days[-1])
+    if missing:
+        st.warning("**Operating profit cannot be fully calculated.** Missing:\n\n"
+                   + "\n".join(f"- {overview.gap(*item)}" for item in missing))
+    else:
+        st.success("Operating profit (after expenses, wages and wasted stock) can be calculated for every day.")
 else:
     st.error("**Stop.** Both sales.csv and item_costs.csv are needed, without a Stop message, "
              "before profit can be worked out.")
-st.info(f"**Note.** Not used yet: {LATER_FILES}. They are added in a later step, so rent, wages "
-        "and other expenses are not counted.")

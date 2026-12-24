@@ -100,17 +100,20 @@ def as_shown(total):
 def test_screen_shows_the_figures_labels_and_filters(monkeypatch, cafe):
     lines, names = cafe
     app = open_overview(monkeypatch)
-    assert shown(app) == as_shown(calculate.total(lines))
+    sales_figures = as_shown(calculate.total(lines))
+    assert {label: shown(app)[label] for label in sales_figures} == sales_figures
     assert shown(app)["Net sales"] == "AED 1,657,770.48"
     assert any("FAKE DATA" in w.value for w in app.warning)
-    assert any("Before rent, wages and other expenses" in c.value for c in app.caption)
+    # Operating profit is on this screen, so the caption says which figures are before running costs.
+    assert any("Gross profit is before rent, wages and other expenses" in c.value for c in app.caption)
 
     first = sorted(names)[0]
     app.date_input[0].set_value((date(2026, 3, 1), date(2026, 3, 31)))
     app.multiselect[0].set_value([first])
     app.run()
     rows = expected_rows(lines, date(2026, 3, 1), date(2026, 3, 31), [first])
-    assert shown(app) == as_shown(calculate.total(rows))
+    assert shown(app) == as_shown(calculate.total(rows))  # one product: no operating profit
+    assert any(c.value == "Before rent, wages and other expenses." for c in app.caption)
 
 
 def test_own_files_with_a_missing_cost(monkeypatch):

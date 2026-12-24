@@ -35,16 +35,49 @@ HOVER = ("Net sales: %{customdata[0]}<br>Item cost: %{customdata[1]}<br>"
          "Gross profit: %{customdata[2]}<br>Margin: %{customdata[3]}<extra></extra>")
 
 
-def profit_by_month(months):
+def profit_by_month(months, operating=None):
+    """Gross profit for each month, with operating profit beside it when it is given."""
     labels = list(months.index.strftime("%b %Y"))
-    figure = go.Figure(go.Bar(x=labels, y=list(months["gross_profit"]), marker_color=COFFEE,
+    figure = go.Figure(go.Bar(x=labels, y=list(months["gross_profit"]), marker_color=COFFEE, name="Gross profit",
                               customdata=_hover(months), hovertemplate="<b>%{x}</b><br>" + HOVER))
     for label, value in zip(labels, months["gross_profit"]):
         if pd.isna(value):
             figure.add_annotation(x=label, y=0, text=DASH, showarrow=False, yshift=10)
+    if operating is not None:
+        values = list(operating["operating_profit"].reindex(months.index))
+        figure.add_bar(x=labels, y=values, marker_color=CARAMEL, name="Operating profit",
+                       text=[DASH if pd.isna(v) else "" for v in values], textposition="outside",
+                       customdata=[money(v) for v in values],
+                       hovertemplate="<b>%{x}</b><br>Operating profit: %{customdata}<extra></extra>")
     figure.update_xaxes(type="category", showgrid=False)
-    figure.update_yaxes(title_text="Gross profit (AED)", tickformat=",")
-    return _style(figure, 360)
+    figure.update_yaxes(title_text="Profit (AED)" if operating is not None else "Gross profit (AED)",
+                        tickformat=",")
+    _style(figure, 360)
+    if operating is not None:
+        figure.update_layout(showlegend=True, barmode="group", margin={"t": 40},
+                             legend={"orientation": "h", "y": 1.12, "x": 0})
+    return figure
+
+
+def where_money_went(figures):
+    """Net sales, less each cost in turn, leaving operating profit. Needs every figure."""
+    labels = ["Net sales", "Item cost", "Expenses", "Wages", "Wasted stock", "Operating profit"]
+    costs = [figures[k] for k in ("item_cost", "expenses", "wages", "waste")]
+    shown = [figures["net_sales"], *costs, figures["operating_profit"]]
+    figure = go.Figure(go.Waterfall(
+        x=labels, y=[figures["net_sales"], *[-c for c in costs], figures["operating_profit"]],
+        measure=["absolute", "relative", "relative", "relative", "relative", "absolute"],
+        text=[f"AED {v:,.0f}" for v in shown], textposition="outside", textangle=0, cliponaxis=False,
+        hovertemplate="%{x}: %{text}<extra></extra>",
+        decreasing={"marker": {"color": PALE}}, increasing={"marker": {"color": ROAST}},
+        totals={"marker": {"color": COFFEE}}, connector={"line": {"color": GRID}}))
+    figure.update_xaxes(type="category", showgrid=False)
+    top, bottom = max(figures["net_sales"], 1), min(figures["operating_profit"], 0)
+    # Room above and below, so the small bars near zero can carry their labels.
+    figure.update_yaxes(title_text="AED", tickformat=",", range=[bottom - 0.1 * top, 1.1 * top], zeroline=False)
+    _style(figure, 400)
+    figure.update_layout(margin={"t": 30})
+    return figure
 
 
 def _by_product(products, names, column, colour, axis, tickformat):

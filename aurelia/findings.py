@@ -1,4 +1,4 @@
-"""Checks 1 to 5: they look for problems, show the evidence and rank them.
+"""Checks 1 to 9: they look for problems, show the evidence and rank them.
 
 Every AED figure comes from calculate.py. This file only compares figures with fixed rules.
 Checks compare like with like: whole months only, and days with no sales are never counted as 0.
@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 
 import pandas as pd
 
-from aurelia import calculate, overview
+from aurelia import calculate, checks, overview
 
 # ---- The rules. The first two are the owner's choices, the rest are explained in PROGRESS.md ----
 LOW_MARGIN_PCT = 50  # a product below this margin earns too little
@@ -23,6 +23,12 @@ WEAK_HOURS_PCT = 30  # one hour jumps around more than a whole day, so the gap m
 PATTERN_SHARE = 0.65  # a weak day must be weak in at least this share of weeks
 STRONG_SHARE, STRONG_WEEKS = 0.80, 8  # needed for "high"
 GOOD_COVERAGE_PCT = 95  # with fewer sales that have a cost, we are less sure
+DEAR_DAY_PCT = 25  # a weekday whose expenses are this far above similar weekdays
+MINIMUM_STAFF = 2  # people the café needs at any time
+EXTRA_PEOPLE, EXTRA_HOURS_IN_A_ROW = 1, 2  # overstaffed: 1+ more than needed, for 2+ hours in a row
+WASTE_LIMIT_PCT = 8  # of a stock item used or thrown away
+REGULAR_VISITS = 2  # a regular is a member who came this often in a month
+REGULARS_FALL_PCT = 10
 
 LEVELS = ("low", "medium", "high")
 WEIGHTS = {"high": 1.0, "medium": 0.75, "low": 0.5}  # ranking = money x weight
@@ -37,6 +43,10 @@ NAMES = {
     3: "Item cost rising while the price stays the same",
     4: "Spending per receipt falling while the number of receipts is steady",
     5: "Unusually weak days or hours",
+    6: "Days with regularly higher expenses",
+    7: "More staff hours than the sales at that time need",
+    8: "High waste, or stock that does not add up",
+    9: "Regular customers coming back less",
 }
 
 
@@ -149,10 +159,11 @@ class CheckResult:
 
 # ---- Running and ranking ----
 
-def run_checks(lines, costs=None):
-    """Run every check. lines come from calculate.line_figures. costs is None if the file is missing."""
-    data = _Data(lines, costs)
-    return [check(data) for check in (low_margin, falling_profit, rising_cost, falling_spend, weak_times)]
+def run_checks(lines, costs=None, expenses=None, inventory=None, shifts=None, customers=None):
+    """Run every check. lines come from calculate.line_figures. A missing file is None."""
+    data = _Data(lines, costs, expenses, inventory, shifts, customers)
+    return [check(data) for check in (low_margin, falling_profit, rising_cost, falling_spend, weak_times,
+                                      dear_days, overstaffed, stock_problems, fewer_regulars)]
 
 
 def ranked(results):
@@ -164,8 +175,9 @@ def ranked(results):
 class _Data:
     """The sales, and which months are whole."""
 
-    def __init__(self, lines, costs):
+    def __init__(self, lines, costs, expenses=None, inventory=None, shifts=None, customers=None):
         self.lines, self.costs = lines, costs
+        self.expenses, self.inventory, self.shifts, self.customers = expenses, inventory, shifts, customers
         self.month = lines["sold_at"].dt.to_period("M")
         first, last = lines["sold_at"].min().normalize(), lines["sold_at"].max().normalize()
         spread = pd.period_range(first, last, freq="M")
@@ -465,19 +477,22 @@ def weak_times(data):
 
 
 class _Gap:
-    """How one weekday compares with similar weekdays, on average and week by week."""
+    """How one weekday compares with similar weekdays, on average and week by week.
 
-    def __init__(self, sales, day, peers):
+    side is -1 to ask whether the day is lower than the others, and 1 to ask whether it is higher.
+    """
+
+    def __init__(self, sales, day, peers, side=-1):
         weekday = sales.index.day_of_week
         self.average = sales.groupby(weekday).mean()
         self.count = sales.groupby(weekday).size()
         self.weak, self.usual = self.average[day], self.average[peers].mean()
-        self.pct = -calculate.change_pct(self.usual, self.weak)
+        self.pct = side * calculate.change_pct(self.usual, self.weak)
         weeks = pd.DataFrame({"sales": sales.to_numpy(), "weekday": weekday,
                               "week": sales.index - pd.to_timedelta(weekday, unit="D")})
         weeks = weeks.pivot(index="week", columns="weekday", values="sales")
         both = pd.DataFrame({"day": weeks[day], "peers": weeks[peers].mean(axis=1)}).dropna()
-        self.weeks, self.below = len(both), int((both["day"] < both["peers"]).sum())
+        self.weeks, self.below = len(both), int((side * (both["day"] - both["peers"]) > 0).sum())
 
     def is_pattern(self, limit_pct):
         return self.pct >= limit_pct and self.weeks > 0 and self.below / self.weeks >= PATTERN_SHARE
@@ -528,10 +543,343 @@ def _weak_finding(data, now, gap, day, peers, key, title, what, who, chart):
         action=f"Try one small offer on {what} for four weeks and compare the sales, before changing hours or staff.")
 
 
+# ---- Check 6 ----
+
+def dear_days(data):
+    result = CheckResult(6)
+    if _cannot_run(result, data, needs_costs=False, months=1, file="expenses"):
+        return result
+    expenses = data.expenses
+    daily = expenses[(expenses["covers"] == "day") & expenses["expense_date"].dt.to_period("M").isin(data.recent)]
+    spent = calculate.expenses_by_day(daily)
+    counted = spent.groupby(spent.index.day_of_week).size()
+    groups = [[d for d in group if counted.get(d, 0) >= 4] for group in DAY_GROUPS]
+    groups = [g for g in groups if len(g) >= 2]
+    if not groups:
+        result.not_checked = "needs expenses marked 'day' on at least two similar weekdays, 4 days each"
+        return result
+    result.notes.append("Only expenses marked 'day' are compared. Monthly bills are the same on every day.")
+    categories = daily.pivot_table(index="expense_date", columns="category", values="amount_aed",
+                                   aggfunc="sum", fill_value=0.0)
+    typical = categories.groupby(categories.index.day_of_week).mean()
+
+    for group in groups:
+        for day in group:
+            peers = [d for d in group if d != day]
+            gap = _Gap(spent, day, peers, side=1)
+            if not gap.is_pattern(DEAR_DAY_PCT):
+                continue
+            who = "Saturday and Sunday" if group[0] >= 5 else "Monday to Friday"
+            table = pd.DataFrame({f"Average on {DAYS[day]}s (AED)": typical.loc[day],
+                                  "Average on the other days (AED)": typical.loc[peers].mean()})
+            table = table.sort_values(table.columns[0], ascending=False).rename_axis("Category")
+            biggest = (table.iloc[:, 0] - table.iloc[:, 1]).idxmax()
+            shown = [d for d in typical.index if d in group]
+            result.add(Finding(
+                key=f"dear_day:{day}",
+                title=f"{DAYS[day]}s cost more in daily expenses",
+                saw=(f"From {_period(data.recent)}, daily expenses averaged {_aed(gap.weak)} on {DAYS[day]}s and "
+                     f"{_aed(gap.usual)} on the other days from {who}, {gap.pct:.0f}% more. The biggest part of "
+                     f"the difference is in \"{biggest}\"."),
+                evidence=Evidence(
+                    table, Bars(tuple(DAYS[d] for d in shown), tuple(gap.average[d] for d in shown), (DAYS[day],),
+                                "Daily expenses on an average day (AED)"),
+                    (("expenses.csv", int(daily["expense_date"].dt.day_of_week.isin(group).sum())),),
+                    _period(data.recent)),
+                money=Money(calculate.extra_expense_per_month(gap.usual, gap.weak),
+                            f"({_aed(gap.weak)} - {_aed(gap.usual)}) x {calculate.open_days_per_month(1):.2f} "
+                            f"{DAYS[day]}s a month. It assumes {DAYS[day]}s could cost the same as the other days.",
+                            kind="extra expenses"),
+                sure=gap.how_sure(),
+                sure_why=f"It was above the other days in {gap.below} of {gap.weeks} weeks.",
+                reasons=("Something may be bought or delivered in a hurry on this day.",
+                         "An order placed too late in the week may play a part."),
+                others=("A supplier or cleaner may simply bill on this day.",
+                        "The expense may be needed, for example a weekly deep clean."),
+                check_first=(f"Look at the {biggest} receipts from the last few {DAYS[day]}s. What was bought?",),
+                action=f"Find out why \"{biggest}\" costs more on {DAYS[day]}s, and plan it ahead if it can be."))
+    return result
+
+
+# ---- Check 7 ----
+
+def overstaffed(data):
+    result = CheckResult(7)
+    if _cannot_run(result, data, needs_costs=False, months=1, file="shifts"):
+        return result
+    now = data.rows(data.recent)
+    sales = calculate.by_hour(now)
+    staff = calculate.staff_by_hour(data.shifts)
+    people = staff["people"].unstack(fill_value=0.0)
+    wages = staff["wages"].unstack(fill_value=0.0)
+    days = sales.index.intersection(people.index)  # only days with both sales and shifts
+    if not len(days):
+        result.not_checked = "no recent day has both sales and shifts"
+        return result
+    hours = sales.columns.union(people.columns)
+    sales, people, wages = (t.reindex(index=days, columns=hours, fill_value=0.0) for t in (sales, people, wages))
+    usual = sales.to_numpy().sum() / people.to_numpy().sum()
+    result.notes.append("Sales are not the only work: preparing, cleaning and deliveries also need people. "
+                        "Visitors who buy nothing cannot be seen.")
+    if not usual > 0:
+        result.not_checked = "there are no sales in the hours staff worked"
+        return result
+
+    blocks = []  # (weekday, its hours that are all overstaffed)
+    slots = {}
+    for day in range(7):
+        its = days[days.day_of_week == day]
+        if len(its) < 4:
+            continue
+        run = []
+        for hour in [*hours, None]:
+            if hour is not None:
+                on, sold = people.loc[its, hour], sales.loc[its, hour]
+                needed = calculate.people_needed(sold.mean(), usual, MINIMUM_STAFF)
+                extra = on.mean() - needed
+                hits = sum(o - calculate.people_needed(s, usual, MINIMUM_STAFF) >= EXTRA_PEOPLE - 1e-9
+                           for o, s in zip(on, sold))
+                if extra >= EXTRA_PEOPLE - 1e-9 and hits / len(its) >= PATTERN_SHARE:
+                    cost = wages.loc[its, hour].mean() / on.mean()
+                    slots[day, hour] = (on.mean(), needed, sold.mean(), extra, cost, int(hits), len(its))
+                    if run and run[-1] != hour - 1:
+                        blocks.append((day, run))
+                        run = []
+                    run.append(hour)
+                    continue
+            blocks.append((day, run))
+            run = []
+    blocks = [(day, run) for day, run in blocks if len(run) >= EXTRA_HOURS_IN_A_ROW]
+    if not blocks:
+        return result
+
+    rows, by_day = [], {}
+    for day, run in blocks:
+        parts = [slots[day, hour] for hour in run]
+        money = sum(calculate.extra_staff_per_month(p[3], p[4]) for p in parts)
+        by_day[day] = by_day.get(day, 0.0) + money
+        rows.append({"Time": f"{DAYS[day]} {run[0]:02d}:00 to {run[-1] + 1:02d}:00",
+                     "People on shift": sum(p[0] for p in parts) / len(parts),
+                     "People needed": sum(p[1] for p in parts) / len(parts),
+                     "Net sales an hour (AED)": sum(p[2] for p in parts) / len(parts),
+                     "Extra staff hours a month": sum(p[3] for p in parts) * calculate.open_days_per_month(1),
+                     "Extra wages a month (AED)": money})
+    table = pd.DataFrame(rows).set_index("Time").sort_values("Extra wages a month (AED)", ascending=False)
+    total = table["Extra wages a month (AED)"].sum()
+    extra_hours = table["Extra staff hours a month"].sum()
+    used = [slots[day, hour] for day, run in blocks for hour in run]
+    share = sum(p[5] for p in used) / sum(p[6] for p in used)
+    weeks = min(p[6] for p in used)
+    sure = "low" if weeks < STRONG_WEEKS else "high" if share >= STRONG_SHARE else "medium"
+    top = table.iloc[0]
+    shown = sorted(by_day)
+    result.add(Finding(
+        key="overstaffed",
+        title="More staff on shift than sales need at some times",
+        saw=(f"From {_period(data.recent)}, there were {len(table)} times in the week with at least one person more "
+             f"than the sales needed, for {EXTRA_HOURS_IN_A_ROW} hours or more in a row. The biggest was "
+             f"{table.index[0]}: {top['People on shift']:.1f} people on shift on average, "
+             f"{top['People needed']:.1f} needed."),
+        evidence=Evidence(
+            table, Bars(tuple(DAYS[d] for d in shown), tuple(by_day[d] for d in shown),
+                        tuple(DAYS[d] for d in shown), "Extra wages a month (AED)"),
+            (("staff_shifts.csv", int(data.shifts["shift_date"].isin(days).sum())),
+             ("sales.csv", int(now["sold_at"].dt.normalize().isin(days).sum()))), _period(data.recent)),
+        money=Money(total, f"{extra_hours:,.0f} extra staff hours a month x the hourly cost of the people on shift "
+                           f"at those times. People needed = net sales in the hour / {_aed(usual)} (the café's usual "
+                           f"sales per staff hour), rounded up, and never below {MINIMUM_STAFF}.",
+                    kind="extra wages"),
+        sure=sure,
+        sure_why=(f"At these times there was an extra person in {share:.0%} of the days counted "
+                  f"(at least {weeks} of each weekday)."),
+        reasons=("The rota may be the same on quiet and busy days.",
+                 "Shifts may overlap for longer than the handover needs."),
+        others=("Staff may be preparing food, cleaning, taking deliveries or training at these times.",
+                "People may visit and buy nothing, which the data cannot show."),
+        check_first=("What work is done at these times besides serving customers?",
+                     "Would service still be fast enough with one person fewer?"),
+        action="For four weeks, try starting or ending one shift so fewer people overlap at these times, "
+               "then compare sales and service."))
+    return result
+
+
+# ---- Check 8 ----
+
+def stock_problems(data):
+    result = CheckResult(8)
+    if _cannot_run(result, data, needs_costs=False, months=1, file="inventory"):
+        return result
+    stock = data.inventory.copy()
+    stock["month"] = stock["count_date"].dt.to_period("M")
+    stock["out_qty"] = stock["used_qty"] + stock["wasted_qty"]
+    stock["waste_cost"] = stock["wasted_qty"] * stock["unit_cost_aed"]
+    stock["out_cost"] = stock["out_qty"] * stock["unit_cost_aed"]
+    difference = calculate.stock_difference(stock)
+    stock["missing_qty"] = difference.where(difference > checks.STOCK_TOLERANCE, 0.0)
+    stock["extra_qty"] = (-difference).where(difference < -checks.STOCK_TOLERANCE, 0.0)
+    stock["missing_cost"] = stock["missing_qty"] * stock["unit_cost_aed"]
+    now = stock[stock["month"].isin(data.recent)]
+    if now.empty:
+        result.not_checked = "inventory.csv has no counts in the latest whole months"
+        return result
+    result.notes.append("Sees only what the stock counts say. A count that is wrong but adds up cannot be seen.")
+
+    for item, rows in now.groupby("stock_item"):
+        sums = rows[["wasted_qty", "out_qty", "waste_cost", "out_cost", "missing_qty", "extra_qty",
+                     "missing_cost"]].sum()
+        share = 100 * sums["wasted_qty"] / sums["out_qty"] if sums["out_qty"] > 0 else 0.0
+        if share > WASTE_LIMIT_PCT + 1e-9:
+            _add_waste(result, data, stock[stock["stock_item"] == item], item, sums, share, len(rows))
+        if sums["missing_qty"] > 0:
+            _add_missing(result, data, item, rows, sums)
+    return result
+
+
+def _add_waste(result, data, history, item, sums, share, count):
+    months = history.groupby("month")[["used_qty", "wasted_qty", "out_qty"]].sum()
+    months = months.reindex(data.months).dropna()
+    months["waste_pct"] = 100 * months["wasted_qty"] / months["out_qty"].where(months["out_qty"] > 0)
+    lasted = _run_length(months["waste_pct"] > WASTE_LIMIT_PCT)
+    sure = "high" if lasted >= 3 else "medium" if lasted == 2 else "low"
+    table = months[["used_qty", "wasted_qty", "waste_pct"]].rename(columns={
+        "used_qty": "Used", "wasted_qty": "Thrown away", "waste_pct": "Thrown away (%)"})
+    table.index = pd.Index([m.strftime("%b %Y") for m in months.index], name="Month")
+    money = calculate.waste_above_limit_per_month(sums["waste_cost"], sums["out_cost"], WASTE_LIMIT_PCT, data.days())
+    if not money > 0:
+        return
+    result.add(Finding(
+        key=f"waste:{item}",
+        title=f"A lot of {item} is thrown away",
+        saw=(f"From {_period(data.recent)}, {share:.1f}% of the {item} used or thrown away was thrown away "
+             f"({sums['wasted_qty']:,.2f} of {sums['out_qty']:,.2f}). Your limit is {WASTE_LIMIT_PCT}%."),
+        evidence=Evidence(
+            table, _month_bars(months, "waste_pct", [m for m in data.recent if m in months.index],
+                               "Thrown away (%)"),
+            (("inventory.csv", count),), _period(data.recent)),
+        money=Money(money, f"Only the waste above {WASTE_LIMIT_PCT}%: ({_aed(sums['waste_cost'])} thrown away - "
+                           f"{WASTE_LIMIT_PCT}% x {_aed(sums['out_cost'])} used or thrown away) / {data.days()} days "
+                           "x 30.4 days.", kind="wasted stock"),
+        sure=sure, sure_why=f"It was above {WASTE_LIMIT_PCT}% in {_months(lasted)} in a row, up to the latest.",
+        reasons=("More may be ordered or made than is sold.", "It may go off before it can be used."),
+        others=("Deliveries may arrive close to their use-by date.",
+                "Some waste may be on purpose, such as a full display until closing."),
+        check_first=(f"How much {item} is ordered, and who decides?", "When in the day is it thrown away?"),
+        action=f"Order or prepare a little less {item} for two weeks, and watch both waste and sold-out times."))
+
+
+def _add_missing(result, data, item, rows, sums):
+    wrong = rows[rows["missing_qty"] > 0]
+    days = len(wrong)
+    sure = "high" if days >= 8 else "medium" if days >= 3 else "low"
+    months = rows.groupby("month")[["missing_qty", "missing_cost"]].sum().reindex(data.recent, fill_value=0.0)
+    table = months.rename(columns={"missing_qty": "Missing", "missing_cost": "Value missing (AED)"})
+    table.insert(0, "Days that do not add up",
+                 [int((wrong["month"] == m).sum()) for m in data.recent])
+    table.index = pd.Index([m.strftime("%b %Y") for m in data.recent], name="Month")
+    latest = ", ".join(_day(d) for d in wrong["count_date"].sort_values().iloc[-3:])
+    more = f" On other days {sums['extra_qty']:,.2f} more was counted than expected." if sums["extra_qty"] else ""
+    result.add(Finding(
+        key=f"missing_stock:{item}",
+        title=f"{item} stock does not add up",
+        saw=(f"From {_period(data.recent)}, the count of {item} was lower than expected on {days} "
+             f"{'day' if days == 1 else 'days'} ({sums['missing_qty']:,.2f} missing in total). Expected means "
+             f"opening + received - used - thrown away. The latest: {latest}.{more}"),
+        evidence=Evidence(
+            table, _month_bars(months, "missing_cost", data.recent, "Value missing (AED)"),
+            (("inventory.csv", len(rows)),), _period(data.recent)),
+        money=Money(calculate.per_month(sums["missing_cost"], data.days()),
+                    f"{sums['missing_qty']:,.2f} missing x its unit cost / {data.days()} days x 30.4 days.",
+                    kind="missing stock"),
+        sure=sure, sure_why=f"The count was lower than expected on {days} of {len(rows)} days counted.",
+        reasons=("Use or waste may not be written down.", "Counting or typing mistakes may play a part."),
+        others=("A delivery may have been smaller than written.",
+                "Stock may have been moved or taken without being recorded."),
+        check_first=("Count this item twice for a week, at the same time of day.",
+                     "Check delivery notes against what was written as received."),
+        action=f"Count {item} carefully every day for two weeks and write down all use and waste."))
+
+
+# ---- Check 9 ----
+
+def fewer_regulars(data):
+    result = CheckResult(9)
+    if _cannot_run(result, data, needs_costs=False, months=2 * RECENT_MONTHS, file="customers"):
+        return result
+    if "customer_id" not in data.lines:
+        result.not_checked = "needs a customer_id column in sales.csv"
+        return result
+    bought = data.lines[(data.lines["quantity"] > 0)
+                        & data.lines["customer_id"].isin(data.customers["customer_id"])]
+    if bought.empty:
+        result.not_checked = "no sale has a customer id that is listed in customers.csv"
+        return result
+    month = bought["sold_at"].dt.to_period("M")
+    visits = bought.assign(month=month, day=bought["sold_at"].dt.normalize())
+    visits = visits.drop_duplicates(["receipt_id", "day"])
+    per_member = visits.groupby(["month", "customer_id"]).size()
+    regular = per_member[per_member >= REGULAR_VISITS]
+    open_days = data.lines["sold_at"].dt.normalize().drop_duplicates()
+    open_days = open_days.groupby(open_days.dt.to_period("M")).size()
+    months = pd.DataFrame(index=pd.PeriodIndex(data.months, freq="M"))
+    months["regulars"] = regular.groupby("month").size().reindex(months.index, fill_value=0)
+    totals = regular.groupby("month").sum().reindex(months.index, fill_value=0)
+    months["visits"] = calculate.per_month(totals, open_days.reindex(months.index))
+    months["joined"] = (data.customers["joined_on"].dt.to_period("M").value_counts()
+                        .reindex(months.index, fill_value=0))
+    result.notes.append("Only loyalty members can be followed. People without a card, and visitors who buy "
+                        "nothing, cannot be seen. New members can hide older ones coming less.")
+
+    for before, label in _earlier_periods(data):
+        old, new = months["visits"][before].mean(), months["visits"][data.recent].mean()
+        change = calculate.change_pct(old, new)
+        if not change <= -REGULARS_FALL_PCT:
+            continue
+        sure, why = _how_sure_of_fall(data, months["visits"], before)
+        recent = bought[bought["sold_at"].dt.to_period("M").isin(data.recent)]
+        keys = pd.MultiIndex.from_arrays([recent["sold_at"].dt.to_period("M"), recent["customer_id"]])
+        spend = calculate.spend_per_visit(recent[keys.isin(regular.index)])
+        if pd.isna(spend):  # no regulars left at all: use what members spent
+            spend = calculate.spend_per_visit(recent if len(recent) else bought)
+        lost = calculate.lost_visits_per_month(old, new, spend)
+        shown = months.loc[before + data.recent]
+        table = shown.rename(columns={"regulars": "Regulars", "visits": "Visits by regulars",
+                                      "joined": "New members"})
+        table.index = pd.Index([m.strftime("%b %Y") for m in shown.index], name="Month")
+        result.add(Finding(
+            key="fewer_regulars",
+            title="Regular customers are coming back less",
+            saw=(f"Visits by regulars (members who came {REGULAR_VISITS} or more times in a month) went from "
+                 f"{old:,.0f} a month ({_period(before)}) to {new:,.0f} ({_period(data.recent)}), "
+                 f"{-change:.1f}% fewer. The number of regulars went from {months['regulars'][before].mean():,.0f} "
+                 f"to {months['regulars'][data.recent].mean():,.0f} a month."),
+            evidence=Evidence(
+                table, _month_bars(shown, "visits", data.recent, "Visits by regulars a month"),
+                (("sales.csv", len(bought[month.isin(before + data.recent)])),
+                 ("customers.csv", len(data.customers))),
+                f"{_period(before)} compared with {_period(data.recent)}"),
+            money=_from_sales(data, lost, f"{old - new:,.0f} fewer visits a month x {_aed2(spend)} a visit",
+                              f"Compared with {label}."),
+            sure=sure, sure_why=why,
+            reasons=("Regulars may be going somewhere else.",
+                     "Waiting times, prices or a change in the menu may play a part."),
+            others=(SEASONS, "Members may have stopped showing their card, or moved away."),
+            check_first=("Ask a few regulars who have not been in lately why.",
+                         "Do staff still ask for the loyalty card every time?"),
+            action="Try one reason to return for members, such as a stamp-card reward, and watch their visits."))
+        break
+    return result
+
+
 # ---- Shared helpers ----
 
-def _cannot_run(result, data, needs_costs, months):
-    if needs_costs and data.costs is None:
+FILE_OF = {"expenses": "expenses.csv", "shifts": "staff_shifts.csv", "inventory": "inventory.csv",
+           "customers": "customers.csv"}
+
+
+def _cannot_run(result, data, needs_costs, months, file=None):
+    if file and getattr(data, file) is None:
+        result.not_checked = f"needs {FILE_OF[file]}"
+    elif needs_costs and data.costs is None:
         result.not_checked = "needs item_costs.csv"
     elif len(data.months) < months:
         have = _months(len(data.months)) if data.months else "none"
@@ -602,7 +950,7 @@ def _month_table(rows, months):
     return table
 
 
-def _how_sure_of_fall(data, by_month, before, figure):
+def _how_sure_of_fall(data, by_month, before, figure=None):
     """High needs proof that it is not the season, which needs the same months of last year."""
     old, new = by_month[before], by_month[data.recent]
     clear = new.max() < old.min()
@@ -616,10 +964,15 @@ def _how_sure_of_fall(data, by_month, before, figure):
     last_year = [m - 12 for m in data.recent]
     if not set(last_year) <= set(data.months):
         return "medium", why + " The same months of last year are not in the data, so it could be the season."
-    rows, weekdays = _same_weekdays(data, last_year + data.recent)
-    if weekdays:
-        change = calculate.change_pct(calculate.average_day(_in(rows, last_year))[figure],
-                                      calculate.average_day(_in(rows, data.recent))[figure])
+    change = None
+    if figure is None:  # the monthly figures themselves are compared
+        change = calculate.change_pct(by_month[last_year].mean(), by_month[data.recent].mean())
+    else:
+        rows, weekdays = _same_weekdays(data, last_year + data.recent)
+        if weekdays:
+            change = calculate.change_pct(calculate.average_day(_in(rows, last_year))[figure],
+                                          calculate.average_day(_in(rows, data.recent))[figure])
+    if change is not None:
         if change <= -REAL_CHANGE_PCT:
             return ("high" if clear else "medium"), why + " It is also lower than the same months last year."
     return "low", why + " But it is not clearly lower than the same months last year, so it may be the season."

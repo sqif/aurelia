@@ -91,7 +91,10 @@ def text(app):
 @lru_cache  # the same answer every time, so work it out once
 def fake_cafe_findings():
     sales, costs = sample.load_sample()
-    return findings.ranked(findings.run_checks(calculate.line_figures(sales.clean, costs.clean), costs.clean))
+    others = sample.load_others()
+    tables = [others[kind].clean for kind in ("expenses", "inventory", "staff_shifts", "customers")]
+    lines = calculate.line_figures(sales.clean, costs.clean)
+    return findings.ranked(findings.run_checks(lines, costs.clean, *tables))
 
 
 def test_findings_screen_shows_all_parts_of_every_finding(monkeypatch, log_file):

@@ -79,3 +79,19 @@ Because sales data only shows that two things happened together (correlation). I
 
 **3. How do you decide which problem comes first?**
 By the gross profit involved each month, lowered when we are less sure: high counts fully, medium as 75% and low as 50%. For example, falling profit is about AED 4,961 a month but its certainty is low, so it ranks below a AED 2,630 problem that is certain. The rules were fixed before I saw the results, so they were not shaped to fit the sample.
+
+## Step 6: The other four files
+
+**How to run it:** in the project folder, `.venv\Scripts\python -m streamlit run app.py --server.address localhost`, then open http://localhost:8501. Press Ctrl+C to stop.
+**What you should see:** six files listed on **Your data**; an operating profit of AED 69,443.10 and a "Where the money went" chart on **Overview**; seven ranked problems on **Findings**.
+
+**New words:** **operating profit** is what is left after item costs, expenses, wages and wasted stock. A **rota** is the plan of who works when. A **gap** is a stretch of time where a file has no information.
+
+**1. What is the difference between gross profit and operating profit?**
+Gross profit is net sales minus what the items cost to make. Operating profit also takes off rent and other expenses, wages and wasted stock. The café makes about AED 1.04 million gross profit but only about AED 69,000 operating profit, so running costs matter a lot.
+
+**2. What happens if one of the files is missing or has a gap?**
+Operating profit is shown as a dash, and the screen names what is missing and for which dates. It is never counted as zero, because that would make the business look more profitable than it is.
+
+**3. How does your app decide there are too many staff, and what can it not see?**
+It works out how much the café usually sells for each staff hour. If an hour needs, say, 3 people for its sales but has 6, again and again, it is flagged. At least 2 people are always allowed. It cannot see preparing, cleaning or visitors who buy nothing, so it says what to check before changing the rota, and it never names a staff member.
