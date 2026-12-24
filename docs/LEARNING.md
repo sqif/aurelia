@@ -31,3 +31,19 @@ A zero cost would make the product look like pure profit, and the owner might pu
 
 **3. How do you know your checks work?**
 I wrote tests with pytest that break copies of the files on purpose: a bad date, a blank price, a repeated row, a missing column. Each test says what the app should report, so if a later change breaks a check, the test fails.
+
+## Step 3: Profit and cost calculations
+
+**How to run it:** in the project folder, `.venv\Scripts\python show_figures.py`.
+**What you should see:** net sales of AED 1,657,770.48, gross profit of AED 1,038,200.68 and a margin of 62.6%, then the same figures for each product and month.
+
+**New words:** **gross profit** is net sales minus what the items cost to make, before rent and wages. **Margin** is gross profit as a share of net sales. A **function** is a named piece of code that takes something in and gives an answer back, such as `by_month`.
+
+**1. A product's cost went up in March. How does your app handle older sales?**
+Each cost has a start date. For every sale, the code uses the newest cost that had started by that day. Older sales keep the older cost, so a price rise from a supplier does not change last month's profit.
+
+**2. How do you know the profit figures are right?**
+Three ways. A small example worked out by hand matches the code on every row. The product, day and month figures each add up to the overall total. A second, slower method that goes through the sales one at a time gives the same answer.
+
+**3. Why not average the margins of all the products to get the overall margin?**
+Products sell in different amounts. If one product sells 1,000 at a 40% margin and another sells 10 at 80%, the average says 60%, but the café really keeps about 40%. So I add up all the profit first, then divide by all the net sales.

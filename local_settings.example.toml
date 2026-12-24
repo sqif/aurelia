@@ -1,3 +1,6 @@
 # Copy this file to local_settings.toml ONLY on your own computer.
 # local_settings.toml never goes to GitHub. Without it, uploads are off.
 allow_uploads = true
+
+# VAT included in your prices. Use 0 if the business is not registered for VAT.
+vat_percent = 5

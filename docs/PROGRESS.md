@@ -1,7 +1,9 @@
 # Progress
 
-**Now:** step 2 is finished (2026-12-23).
-**Next:** step 3, on **Opus 5.6, High**.
+**Now:** step 3 is built and tested (2026-12-24).
+**Next:** step 4, on **Sonnet 5.6, Medium**.
+
+**Not done:** my own hand calculation. Claude worked the example out by hand instead, before running it. To check it myself, see the table at the top of `tests/test_hand_example.py`.
 
 ## Done
 | Step | Result | Date |
@@ -9,6 +11,7 @@
 | Interview | Decisions saved in `BRIEF.md`, Part 2 | 2026-12-23 |
 | 1 Plan | `PLAN.md` written and agreed. Tools chosen: Streamlit, pandas, Plotly, pytest | 2026-12-23 |
 | 2 Data and upload | All six fake files made. "Your data" screen loads sales and item costs and flags missing data. 33 tests pass | 2026-12-23 |
+| 3 Calculations | `calculate.py` gives net sales, VAT, item cost, gross profit and margin. It matches a hand calculation done by Claude, not by me. 58 tests pass | 2026-12-24 |
 
 ## The fake café (my choices)
 - **Creekside Coffee**, Dubai. Open 07:00 to 22:00 every day.
@@ -21,10 +24,17 @@
 | `app.py`, `screens/your_data.py` | The app and its first screen |
 | `aurelia/load.py` | Reads a CSV and matches column names |
 | `aurelia/checks.py` | Missing-data checks. `check_sales` and `check_item_costs` return the clean table, rows set aside and messages |
-| `aurelia/settings.py` | Uploads are off unless `local_settings.toml` says on |
-| `tests/` | 33 tests |
+| `aurelia/settings.py` | Uploads are off unless `local_settings.toml` says on. Also holds the VAT rate (5% unless changed) |
+| `aurelia/calculate.py` | Every financial figure, in total and by product, day and month |
+| `show_figures.py` | Prints the fake café's figures, until step 4 adds a screen |
+| `tests/` | 58 tests |
 
-**For step 3:** write `aurelia/calculate.py`. Feed it `result.clean` from the checks (dates and numbers are already converted). A sale's cost is the newest `effective_from` on or before the sale date; a sale with no cost stays out of profit. Refunds are negative quantities.
+**For step 4:** get the lines once with `line_figures(sales.clean, costs.clean, vat_percent)`, filter those rows by date or product, then call `total`, `by_product`, `by_day` or `by_month` on them. Do no maths in the screens. The fake café always uses 5% VAT; use `settings.vat_percent()` only for the owner's own files. An empty figure (NaN) means "cannot be calculated": show it as a dash, never as 0. Always show "Before rent, wages and other expenses".
+
+## Rules set in step 3
+- A refund cancels the item's cost as well as the sale, as the formula in `PLAN.md` says. **Still to confirm with me:** Claude recommends keeping the cost, because a refunded coffee usually cannot be sold again. In the sample data the difference is AED 293.
+- Margin uses only sales that have a cost, and is empty when those net sales are zero or less.
+- "Profit covers" ignores the minus sign on refunds, so it stays between 0% and 100%.
 
 ## Rules set in step 2 (change any you disagree with)
 - A sales row that is exactly repeated is counted once; the extra copy is set aside.
