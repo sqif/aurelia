@@ -1,6 +1,7 @@
 """Approve and Reject may only add a line to the log. Nothing else may change."""
 
 import hashlib
+import os
 from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
@@ -16,10 +17,16 @@ ROOT = Path(__file__).resolve().parent.parent
 SKIP = {".git", ".venv", ".pytest_cache", "__pycache__", "fake_data_maker", ".claude"}
 
 
+def project_files():
+    """Every project file. Skipped folders are never entered: .venv alone holds over 14,000 files."""
+    for folder, folders, files in os.walk(ROOT):
+        folders[:] = [name for name in folders if name not in SKIP]
+        yield from (Path(folder) / name for name in files if name not in SKIP)
+
+
 def fingerprints():
     """A hash of every project file, so any change shows up."""
-    return {p: hashlib.sha256(p.read_bytes()).hexdigest() for p in ROOT.rglob("*")
-            if p.is_file() and not SKIP & set(p.relative_to(ROOT).parts)}
+    return {p: hashlib.sha256(p.read_bytes()).hexdigest() for p in project_files()}
 
 
 # ---- The log file ----

@@ -313,7 +313,7 @@ def rising_cost(data):
     made = calculate.items_made(data.rows(data.recent))
     sold = data.lines[data.lines["quantity"] > 0].sort_values("sold_at", kind="stable")
     costed = sold[sold["unit_cost_aed"].notna()]
-    _note_missing_costs(result, data, set(sold["product_id"]) - set(costed["product_id"]))
+    _note_missing_costs(result, data, set(sold["product_id"].unique()) - set(costed["product_id"].unique()))
 
     for product, rows in costed.groupby("product_id"):
         cost = rows["unit_cost_aed"]
@@ -572,7 +572,13 @@ def _one_fall(result, problem):
     result.small = 0 if result.findings else min(result.small, 1)
     result.not_checked = problem
     if not problem:
-        result.notes.append("Compares 3-month averages, so a drop that began in the last month or two may not show yet.")
+        if result.number == 4:
+            result.notes.append("Only reports a fall in spending while the number of receipts moves less than "
+                                f"{STEADY_RECEIPTS_PCT}%. If receipts rise or fall more than that, a drop in "
+                                "spending per receipt is not reported.")
+        else:
+            result.notes.append("Compares 3-month averages, so a drop that began in the last month or two may "
+                                "not show yet.")
     return result
 
 
