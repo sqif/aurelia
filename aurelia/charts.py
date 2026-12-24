@@ -1,9 +1,9 @@
-"""The Overview charts, in the warm café colours. They draw figures and calculate none."""
+"""The charts for Overview and Findings, in the warm café colours. They draw figures and calculate none."""
 
 import pandas as pd
 import plotly.graph_objects as go
 
-from aurelia.overview import DASH, money, percent
+from aurelia.overview import DASH, money, number, percent
 
 BACKGROUND = "#FBF6EE"  # cream
 TEXT = "#3B2A1E"  # dark brown
@@ -11,6 +11,7 @@ GRID = "#E6D9C6"
 COFFEE = "#8B5A2B"  # profit
 CARAMEL = "#B0701F"  # margin
 ROAST = "#6F4E37"  # sales
+PALE = "#C9B08F"  # bars shown only for comparison
 
 
 def _style(figure, height):
@@ -74,4 +75,17 @@ def sales_by_day(days):
     figure.update_yaxes(title_text="Net sales (AED)", tickformat=",")
     _style(figure, 360)
     figure.update_layout(bargap=0.1, barcornerradius=0)
+    return figure
+
+
+def evidence(bars):
+    """The evidence chart of one finding. The bars it is about are darker."""
+    colours = [COFFEE if label in bars.marked else PALE for label in bars.labels]
+    figure = go.Figure(go.Bar(x=list(bars.labels), y=list(bars.values), marker_color=colours,
+                              text=[number(v, bars.axis) for v in bars.values], textposition="outside",
+                              cliponaxis=False, hovertemplate="%{x}: %{text}<extra></extra>"))
+    figure.update_xaxes(type="category", showgrid=False)
+    figure.update_yaxes(title_text=bars.axis, tickformat=",")
+    _style(figure, 320)
+    figure.update_layout(margin={"t": 30})
     return figure

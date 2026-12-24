@@ -64,3 +64,18 @@ Zero is a claim: "this made no profit". A dash says "I do not know", for example
 **3. Why did you use bar charts?**
 Bars start at zero, so their lengths compare fairly. Products have long names, so their bars are horizontal. Days with no sales show as gaps instead of a line drawn across them.
 
+## Step 5: Findings and decisions
+
+**How to run it:** in the project folder, `.venv\Scripts\python -m streamlit run app.py --server.address localhost`, open http://localhost:8501 and click **Findings**.
+**What you should see:** five ranked problems. The first is "Spanish Latte sells well but earns little", about AED 5,262 a month. Open a card to see its evidence and the Approve and Reject buttons. **Decisions** lists what you chose.
+
+**New words:** **evidence** is the figures, dates and file rows behind a finding. An **estimate** is a careful guess from the data, not an exact result. A **log** is a list that only grows: new lines are added and old ones stay.
+
+**1. How do you stop the app from giving advice without evidence?**
+A finding is built from seven required parts, and one of them is the evidence: a table, a chart, the files, the number of rows and the dates. If any part is missing, the code refuses to create the finding. A test tries to create one without evidence and checks that it fails.
+
+**2. Profit fell in the same months as something else. Why not say one caused the other?**
+Because sales data only shows that two things happened together (correlation). It cannot show that one made the other happen (causation). Ramadan, summer or roadworks could explain it. So the app says "happened at the same time as", labels its reasons "not proven", and says what to check first.
+
+**3. How do you decide which problem comes first?**
+By the gross profit involved each month, lowered when we are less sure: high counts fully, medium as 75% and low as 50%. For example, falling profit is about AED 4,961 a month but its certainty is low, so it ranks below a AED 2,630 problem that is certain. The rules were fixed before I saw the results, so they were not shaped to fit the sample.

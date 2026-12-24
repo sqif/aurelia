@@ -1,4 +1,4 @@
-"""Filtering and formatting for the Overview screen. All maths stays in calculate.py."""
+"""Filtering and formatting for the screens. All maths stays in calculate.py."""
 
 import math
 from dataclasses import dataclass
@@ -47,6 +47,16 @@ def money(value):
 
 def percent(value):
     return DASH if pd.isna(value) else f"{value:.1f}%"
+
+
+def number(value, name=""):
+    """A figure in an evidence table or chart. Its name says what kind of figure it is."""
+    if pd.isna(value):
+        return DASH
+    if name.endswith("(%)"):
+        return percent(value)
+    whole = float(value).is_integer() and "(AED" not in name
+    return f"{value:,.0f}" if whole else f"{value:,.2f}"
 
 
 def coverage_note(covers_pct):

@@ -7,4 +7,6 @@ st.sidebar.title("AURELIA")
 st.navigation([
     st.Page("screens/your_data.py", title="Your data", default=True),
     st.Page("screens/overview.py", title="Overview"),
+    st.Page("screens/findings.py", title="Findings"),
+    st.Page("screens/decisions.py", title="Decisions"),
 ]).run()

@@ -137,12 +137,12 @@ def cost_result(costs, price=lambda day: 21.0, end="2026-06-30"):
 
 
 def test_rising_cost_is_found():
-    # Cost 5 -> 8 on 1 March, price unchanged: 3 less on each of 10 teas a day.
-    result = cost_result(costs_table([("T", 5, "2025-01-01"), ("T", 8, "2026-03-01")]))
+    # Cost 5 -> 8 on 1 April, price unchanged: 3 less on each of 10 teas a day, for all of the latest 3 months.
+    result = cost_result(costs_table([("T", 5, "2025-01-01"), ("T", 8, "2026-04-01")]))
     finding, = result.findings
     assert finding.money.aed_per_month == pytest.approx(30 * 365 / 12)
     assert finding.sure == "high" and not finding.money.estimate
-    assert "since 1 Mar 2026" in finding.saw and "stayed the same" in finding.title
+    assert "since 1 Apr 2026" in finding.saw and "stayed the same" in finding.title
 
 
 def test_rising_cost_covered_by_the_price_is_not_reported():

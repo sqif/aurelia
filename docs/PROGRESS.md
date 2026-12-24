@@ -1,7 +1,7 @@
 # Progress
 
-**Now:** step 4 is built and tested (2026-12-25).
-**Next:** step 5, on **Opus 5.6, High**.
+**Now:** step 5 is built and tested (2026-12-25).
+**Next:** step 6, on **Sonnet 5.6, High**.
 
 **Not done:** my own hand calculation. Claude worked the example out by hand instead, before running it. To check it myself, see the table at the top of `tests/test_hand_example.py`.
 
@@ -13,6 +13,7 @@
 | 2 Data and upload | All six fake files made. "Your data" screen loads sales and item costs and flags missing data. 33 tests pass | 2026-12-23 |
 | 3 Calculations | `calculate.py` gives net sales, VAT, item cost, gross profit and margin. It matches a hand calculation done by Claude, not by me. 59 tests pass | 2026-12-24 |
 | 4 Dashboard | Overview screen with key figures, four charts, date and product filters. Chart figures equal step 3 figures. 69 tests pass | 2026-12-25 |
+| 5 Findings | Checks 1 to 5, ranked, each with its evidence. Findings and Decisions screens. Approve and Reject only write to the log. 120 tests pass | 2026-12-25 |
 
 ## The fake café (my choices)
 - **Creekside Coffee**, Dubai. Open 07:00 to 22:00 every day.
@@ -24,6 +25,10 @@
 |---|---|
 | `app.py`, `screens/your_data.py` | The app and its first screen |
 | `screens/overview.py` | Key figures, charts and filters |
+| `screens/findings.py`, `screens/decisions.py` | Ranked problems with Approve and Reject, and the log of decisions |
+| `screens/shared.py` | Chooses the data for a screen, and where decisions are kept |
+| `aurelia/findings.py` | Checks 1 to 5, the rules and the ranking |
+| `aurelia/decisions.py` | Adds lines to `decisions.csv` (laptop only, ignored by Git) |
 | `aurelia/overview.py`, `aurelia/charts.py` | Filtering and formatting, and the Plotly charts. No maths |
 | `aurelia/sample.py` | Loads the fake café and recognises copies of it |
 | `aurelia/load.py` | Reads a CSV and matches column names |
@@ -31,13 +36,47 @@
 | `aurelia/settings.py` | Uploads are off unless `local_settings.toml` says on. Also holds the VAT rate (5% unless changed) |
 | `aurelia/calculate.py` | Every financial figure, in total and by product, day and month |
 | `show_figures.py` | Prints the fake café's figures in the terminal |
-| `tests/` | 69 tests |
+| `tests/` | 120 tests |
 
-**For step 5:** get lines with `line_figures` once, then use `total`, `by_product`, `by_day` or `by_month`. Do no maths in the screens. The fake café always uses 5% VAT; use `settings.vat_percent()` only for the owner's own files. An empty figure (NaN) means "cannot be calculated": show it as a dash, never as 0. Always show "Before rent, wages and other expenses". The Overview reads the owner's files from `st.session_state["own"]` when `use_own` is set.
+**For step 6:** add each new check as a function in `findings.py`, add its name to `NAMES`, and add it to the list in `run_checks`. Put its AED formula in `calculate.py`. A check must return a `CheckResult`, and a `Finding` is refused unless all seven parts are there. `not_checked` needs a reason. Screens get data from `shared.choose_data`.
 
-## Looks (my choices, step 4)
+**For any screen:** get lines with `line_figures` once, then use `total`, `by_product`, `by_day` or `by_month`. Do no maths in the screens. The fake café always uses 5% VAT; use `settings.vat_percent()` only for the owner's own files. An empty figure (NaN) means "cannot be calculated": show it as a dash, never as 0. Always show "Before rent, wages and other expenses". The Overview reads the owner's files from `st.session_state["own"]` when `use_own` is set.
+
+## Looks (my choices, steps 4 and 5)
 - Warm café style: cream background, coffee-brown and caramel charts (set in `.streamlit/config.toml` and `aurelia/charts.py`).
 - Overview is one scrolling page: filters, key figures, then charts.
+- Findings: one short card per problem, details open on click, and a table of what was checked at the bottom.
+
+## Rules set in step 5
+My choices (2026-12-25): **low margin is below 50%**, and a problem must involve **at least AED 500 a month** to be shown. Smaller ones are counted, not hidden silently.
+
+Claude's choices, fixed in commit 5af7b98 **before** the checks were run on the fake café:
+
+| Rule | Value | Why |
+|---|---|---|
+| "Now" | The latest 3 whole months | Old problems that are fixed should not be shown. Part months are left out |
+| Popular (check 1) | At or above the middle product, by items or by net sales | Half the menu, whatever its size |
+| Falling (checks 2, 4) | 5% or more, against the 3 months before, then against the first 3 months | Smaller changes are ordinary ups and downs. Two starting points catch sudden and slow falls |
+| Steady receipts (check 4) | Moved less than 10% | |
+| Cost rise (check 3) | 5% or more, counting only the part a price rise did not cover | |
+| Weak day (check 5) | 15% or more below similar days, in at least 65% of weeks | Monday to Friday are compared with each other, Saturday with Sunday |
+| Weak hours (check 5) | 30% or more below the same hours on similar days | One hour jumps around more than a day |
+| Average day | Every weekday counts the same. Days with no sales are left out, never 0 | A month with five Saturdays is not "better" |
+
+**How sure we are**
+- Check 1: below the limit for 3 or more months in a row is high, 2 is medium, 1 is low. One level lower if under 95% of its sales have a cost.
+- Checks 2 and 4: every recent month below every earlier month, **and** lower than the same months last year, is high. Without last year's data the most it can be is medium, because it could be the season.
+- Check 3: higher for 8 weeks or more is high, 4 is medium, less is low.
+- Check 5: weak in 80% of at least 8 weeks is high, otherwise medium. Fewer than 8 weeks is low.
+
+**Ranking:** AED per month x 1 (high), x 0.75 (medium) or x 0.5 (low). Everything is in gross profit, so findings compare fairly. Without a cost file, checks 4 and 5 use net sales and say so.
+
+**Changes made after seeing the results on the fake café**
+- No rule or limit was changed.
+- One bug was fixed: a cost already in force for all 3 recent months was labelled an estimate, because the first sale of the day is after midnight.
+- Dates were added to two sentences, and a note about the blind spot below.
+
+**Known blind spot, for step 9:** checks 2 and 4 compare 3-month averages, so a drop that began in the last month or two can be missed. The fake café seems to have one: spending per receipt falls from September to November while receipts stay steady, and check 4 reports nothing. This was noticed in the results, not in the answer folder. The rule was **not** changed to catch it, because that would be fitting the check to the sample. Decide in step 9, after the results are marked.
 
 ## Rules set in step 3
 - A refund takes back the sale but not the item's cost, because a refunded coffee was still made and usually cannot be sold again (my decision, 2026-12-24).

@@ -220,7 +220,8 @@ def low_margin(data):
         result.add(Finding(
             key=f"low_margin:{product}",
             title=f"{name} sells well but earns little",
-            saw=(f"{name} is among the better-selling products ({row['items']:,.0f} sold), but it kept only "
+            saw=(f"From {_period(data.recent)}, {name} was among the better-selling products "
+                 f"({row['items']:,.0f} sold), but it kept only "
                  f"{row['margin_pct']:.1f}% of its net sales as gross profit. Your limit is {LOW_MARGIN_PCT}%, "
                  f"and all products together kept {cafe['margin_pct']:.1f}%."),
             evidence=Evidence(
@@ -334,7 +335,8 @@ def rising_cost(data):
         since = rows.loc[rows["sold_at"] > low.max(), "sold_at"].min()
         weeks = (data.lines["sold_at"].max() - since).days // 7
         sure = "high" if weeks >= 8 else "medium" if weeks >= 4 else "low"
-        whole = since <= data.recent[0].start_time and new["sold_at"].min() <= data.recent[0].start_time
+        # Exact only if the latest cost was in force for all of the recent months.
+        whole = new["sold_at"].min().normalize() <= data.recent[0].start_time
         price_text = (f"its price stayed about the same ({_aed2(price_now)} without VAT)" if same_price else
                       f"its price went from {_aed2(price_before)} to {_aed2(price_now)} without VAT")
         table = pd.DataFrame({
@@ -396,10 +398,11 @@ def falling_spend(data):
             key="falling_spend",
             title="Customers spend less per visit",
             saw=(f"The average receipt went from {_aed2(day_before['spend_per_receipt'])} ({_period(before)}) to "
-                 f"{_aed2(day_now['spend_per_receipt'])} ({_period(data.recent)}), {-spend:.1f}% less. It happened "
-                 f"at the same time as the number of receipts stayed steady ({day_before['receipts']:.0f} a day, "
+                 f"{_aed2(day_now['spend_per_receipt'])} ({_period(data.recent)}), {-spend:.1f}% less. "
+                 f"It happened at the same time as the number of receipts stayed steady ({day_before['receipts']:.0f} a day, "
                  f"then {day_now['receipts']:.0f}) and items per receipt went from "
-                 f"{day_before['items_per_receipt']:.2f} to {day_now['items_per_receipt']:.2f}. Amounts are without VAT."),
+                 f"{day_before['items_per_receipt']:.2f} to {day_now['items_per_receipt']:.2f}. "
+                 "Amounts are without VAT."),
             evidence=Evidence(
                 _shown_months(months, ["days", "spend_per_receipt", "receipts", "items_per_receipt"]),
                 _month_bars(months, "spend_per_receipt", data.recent, "Spending per receipt (AED, without VAT)"),
@@ -507,7 +510,7 @@ def _weak_finding(data, now, gap, day, peers, key, title, what, who, chart):
     sales = calculate.weak_day_per_month(gap.usual, gap.weak)
     return Finding(
         key=key, title=title,
-        saw=(f"{what} brought in {_aed(gap.weak)} of net sales on average. The other days from {who} "
+        saw=(f"From {_period(data.recent)}, {what} brought in {_aed(gap.weak)} of net sales on average. The other days from {who} "
              f"brought in {_aed(gap.usual)}, so this is {gap.pct:.0f}% lower. Days with no sales are left out."),
         evidence=Evidence(table, chart, (("sales.csv", int(now["sold_at"].dt.day_of_week.isin(group).sum())),),
                           _period(data.recent)),
@@ -568,6 +571,8 @@ def _one_fall(result, problem):
     """The same fall seen from two starting points is one problem. Say so if nothing was compared."""
     result.small = 0 if result.findings else min(result.small, 1)
     result.not_checked = problem
+    if not problem:
+        result.notes.append("Compares 3-month averages, so a drop that began in the last month or two may not show yet.")
     return result
 
 

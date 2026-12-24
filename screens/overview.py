@@ -2,12 +2,8 @@
 
 import streamlit as st
 
-from aurelia import calculate, charts, checks, overview, sample, settings
-
-
-@st.cache_data
-def sample_results():
-    return sample.load_sample()
+from aurelia import charts, overview
+from screens import shared
 
 
 def chart(title, figure):
@@ -28,39 +24,11 @@ COLUMNS = {"net_sales": "Net sales", "item_cost": "Item cost",
 
 st.title("Overview")
 
-# Which data? The public copy only ever shows the fake café.
-use_own = settings.uploads_allowed() and st.session_state.get("use_own", False)
-if use_own:
-    own = st.session_state.get("own", {})
-    sales, costs = own.get("sales"), own.get("item_costs")
-else:
-    sales, costs = sample_results()
-
-if not use_own or (sales and sales.can_continue and sample.looks_fake(sales.clean)):
-    st.warning(sample.FAKE_LABEL)
-    vat = calculate.DEFAULT_VAT_PERCENT
-else:
-    vat = settings.vat_percent()
-
-if not (sales and costs and sales.can_continue and costs.can_continue):
-    st.info("Both sales.csv and item_costs.csv are needed, without a Stop message. "
-            "Upload them on the **Your data** screen.")
-    st.stop()
-
-try:
-    lines = calculate.line_figures(sales.clean, costs.clean, vat)
-except ValueError as error:
-    st.error(f"**Stop.** {error} Check vat_percent in local_settings.toml.")
-    st.stop()
-
-warnings = [i for i in sales.issues + costs.issues + checks.check_together(sales.clean, costs.clean)[0]
-            if i.level == "Warning"]
-if warnings:
-    st.warning("**Missing or incomplete data** (about the whole files, whatever the filters say)\n\n"
-               + "\n".join(f"- {i.message}" for i in warnings))
+chosen = shared.choose_data(needs_costs=True)
+lines = chosen.lines
 
 # Filters: they change everything below together.
-names = overview.product_names(lines, costs.clean)
+names = overview.product_names(lines, chosen.costs)
 first, last = lines["sold_at"].min().date(), lines["sold_at"].max().date()
 left, right = st.columns(2)
 picked = left.date_input("Date range", (first, last), min_value=first, max_value=last, format="DD/MM/YYYY")
