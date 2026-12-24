@@ -35,7 +35,7 @@ I wrote tests with pytest that break copies of the files on purpose: a bad date,
 ## Step 3: Profit and cost calculations
 
 **How to run it:** in the project folder, `.venv\Scripts\python show_figures.py`.
-**What you should see:** net sales of AED 1,657,770.48, gross profit of AED 1,038,200.68 and a margin of 62.6%, then the same figures for each product and month.
+**What you should see:** net sales of AED 1,657,770.48, gross profit of AED 1,037,907.68 and a margin of 62.6%, then the same figures for each product and month.
 
 **New words:** **gross profit** is net sales minus what the items cost to make, before rent and wages. **Margin** is gross profit as a share of net sales. A **function** is a named piece of code that takes something in and gives an answer back, such as `by_month`.
 

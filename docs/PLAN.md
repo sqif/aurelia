@@ -159,7 +159,7 @@ UAE menu prices [must include VAT](https://gulfnews.com/living-in-uae/ask-us/is-
 | Figure | How it is calculated |
 |---|---|
 | **Net sales** (sales without VAT) | quantity x price / 1.05 |
-| **Item cost** | quantity x the cost in force on the sale date |
+| **Item cost** | quantity x the cost in force on the sale date. A refund does not take the cost back (my decision, 2026-12-24) |
 | **Gross profit** (profit before rent, wages and bills) | net sales - item cost |
 | **Margin** (share of net sales kept as gross profit) | gross profit / net sales x 100 |
 | **Operating profit** (profit after running costs, from step 6) | gross profit - expenses - wages - wasted stock |

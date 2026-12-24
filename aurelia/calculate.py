@@ -5,6 +5,7 @@ Item cost    = quantity x the cost in force on the sale date
 Gross profit = net sales - item cost      (before rent, wages and other expenses)
 Margin       = gross profit / net sales x 100
 
+A refund takes back the sale but not the item cost: a refunded coffee was still made.
 A sale with no cost is left out of item cost, gross profit and margin. It never counts as
 zero cost. An empty figure (NaN) means "cannot be calculated", which is not the same as zero.
 Nothing is rounded here. Rounding happens only when a figure is shown.
@@ -26,7 +27,8 @@ def line_figures(sales, costs, vat_percent=DEFAULT_VAT_PERCENT):
     lines["net_sales"] = paid / (1 + vat_percent / 100)
     lines["vat"] = paid - lines["net_sales"]
     lines["unit_cost_aed"] = _cost_in_force(sales, costs)
-    lines["item_cost"] = lines["quantity"] * lines["unit_cost_aed"]
+    made = lines["quantity"].clip(lower=0)  # a refund (negative quantity) makes nothing new
+    lines["item_cost"] = made * lines["unit_cost_aed"]
     lines["gross_profit"] = lines["net_sales"] - lines["item_cost"]
     return lines
 

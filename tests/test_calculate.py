@@ -16,8 +16,8 @@ ROOT = Path(__file__).resolve().parent.parent
 # R2   first day of the new cost   1x20= 20   1.00   1x7 =  7     13
 # R3   another product             4x10= 40   2.00   4x2 =  8     32
 # R4   cost only starts in April   1x30= 30   1.50   none         none
-# R5   refund                     -1x20=-20  -1.00  -1x7 = -7    -13
-#      TOTAL                           110   5.50        20       60
+# R5   refund: its cost still counts -1x20=-20 -1.00  0          -20
+#      TOTAL                           110   5.50        27       53
 SALES = """receipt_id,sold_at,product_id,quantity,unit_price_aed
 R1,2026-03-09 23:30,P01,2,21.00
 R2,2026-03-10 00:00,P01,1,21.00
@@ -59,24 +59,29 @@ def test_each_sale_uses_the_cost_in_force_on_its_date():
     assert list(lines["receipt_id"]) == ["R1", "R2", "R3", "R4", "R5"]
     assert list(lines["net_sales"]) == pytest.approx([40, 20, 40, 30, -20])
     assert list(lines["vat"]) == pytest.approx([2, 1, 2, 1.5, -1])
-    assert list(lines["item_cost"]) == pytest.approx([12, 7, 8, NONE, -7], nan_ok=True)
-    assert list(lines["gross_profit"]) == pytest.approx([28, 13, 32, NONE, -13], nan_ok=True)
+    assert list(lines["item_cost"]) == pytest.approx([12, 7, 8, NONE, 0], nan_ok=True)
+    assert list(lines["gross_profit"]) == pytest.approx([28, 13, 32, NONE, -20], nan_ok=True)
+
+
+def test_refund_of_a_product_with_no_cost_stays_out_of_profit():
+    lines = lines_for(SALES.splitlines()[0] + "\nR1,2026-03-01 08:00,P03,-1,31.50\n")
+    assert_figures(lines.iloc[0], net_sales=-30, item_cost=NONE, gross_profit=NONE)
 
 
 # Totals
 
 def test_total():
-    # Margin uses only sales with a cost: 110 - 30 = 80, and 60 / 80 = 75%.
+    # Margin uses only sales with a cost: 110 - 30 = 80, and 53 / 80 = 66.25%.
     # Coverage ignores the minus sign on refunds: (40 + 20 + 40 + 20) / 150 = 80%.
     assert_figures(calculate.total(lines_for()), net_sales=110, vat=5.5, costed_net_sales=80,
-                   item_cost=20, gross_profit=60, margin_pct=75, profit_covers_pct=80)
+                   item_cost=27, gross_profit=53, margin_pct=66.25, profit_covers_pct=80)
 
 
 def test_by_product():
     table = calculate.by_product(lines_for())
     assert list(table.index) == ["P01", "P02", "P03"]
-    # Latte: net 40 + 20 - 20 = 40, cost 12 + 7 - 7 = 12, profit 28, margin 28 / 40 = 70%
-    assert_figures(table.loc["P01"], net_sales=40, item_cost=12, gross_profit=28, margin_pct=70,
+    # Latte: net 40 + 20 - 20 = 40, cost 12 + 7 + 0 = 19, profit 21, margin 21 / 40 = 52.5%
+    assert_figures(table.loc["P01"], net_sales=40, item_cost=19, gross_profit=21, margin_pct=52.5,
                    profit_covers_pct=100)
     assert_figures(table.loc["P02"], net_sales=40, item_cost=8, gross_profit=32, margin_pct=80)
 
@@ -108,7 +113,7 @@ def test_by_month():
 
 def test_no_margin_when_refunds_outweigh_sales():
     april = calculate.by_month(lines_for()).loc["2026-04-01"]
-    assert_figures(april, net_sales=-20, item_cost=-7, gross_profit=-13, margin_pct=NONE)
+    assert_figures(april, net_sales=-20, item_cost=0, gross_profit=-20, margin_pct=NONE)
 
 
 def test_free_item_has_a_cost_but_no_margin():
@@ -184,6 +189,7 @@ def test_sample_total_agrees_with_a_second_method(sample):
     for row in sales.itertuples():
         in_force = [c for start, c in history[row.product_id] if start <= row.sold_at]
         net += row.quantity * row.unit_price_aed / 1.05
-        cost += row.quantity * in_force[-1]
+        if row.quantity > 0:  # a refund does not give the cost back
+            cost += row.quantity * in_force[-1]
     assert_figures(calculate.total(calculate.line_figures(sales, costs)),
                    net_sales=net, item_cost=cost, gross_profit=net - cost, profit_covers_pct=100)
