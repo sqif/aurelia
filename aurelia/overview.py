@@ -1,0 +1,58 @@
+"""Filtering and formatting for the Overview screen. All maths stays in calculate.py."""
+
+import math
+from dataclasses import dataclass
+
+import pandas as pd
+
+from aurelia import calculate
+
+DASH = "—"  # shown when a figure cannot be calculated
+
+
+@dataclass
+class View:
+    """Every figure on the screen, for one set of filters."""
+
+    rows: int
+    total: pd.Series
+    months: pd.DataFrame
+    products: pd.DataFrame
+    days: pd.DataFrame
+
+
+def figures(lines, start, end, products):
+    """Filter the sales lines (no products picked means all), then ask calculate.py."""
+    day = lines["sold_at"].dt.normalize()
+    keep = day.between(pd.Timestamp(start), pd.Timestamp(end))
+    if products:
+        keep &= lines["product_id"].isin(products)
+    rows = lines[keep]
+    return View(len(rows), calculate.total(rows), calculate.by_month(rows),
+                calculate.by_product(rows), calculate.by_day(rows))
+
+
+def product_names(lines, costs):
+    """Product id to its newest name. A product with no cost has only its id."""
+    newest = costs[costs["product_name"] != ""].sort_values("effective_from")
+    newest = newest.groupby("product_id")["product_name"].last().to_dict()
+    names = {i: newest.get(i, i) for i in sorted(lines["product_id"].unique())}
+    shared = pd.Series(names).duplicated(keep=False)
+    return {i: f"{name} ({i})" if shared[i] else name for i, name in names.items()}
+
+
+def money(value):
+    return DASH if pd.isna(value) else f"AED {value:,.2f}"
+
+
+def percent(value):
+    return DASH if pd.isna(value) else f"{value:.1f}%"
+
+
+def coverage_note(covers_pct):
+    """A sentence when some sales have no cost, otherwise None."""
+    if pd.isna(covers_pct) or covers_pct >= 100 - 1e-9:
+        return None
+    shown = math.floor(covers_pct * 10) / 10  # never round 99.99 up to 100
+    return (f"Gross profit and margin cover only {shown:.1f}% of sales. The rest has no item cost, "
+            "and a missing cost is never treated as zero.")

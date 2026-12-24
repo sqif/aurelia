@@ -6,8 +6,8 @@ recommendations backed by evidence.
 > **The sample data is FAKE.** Creekside Coffee does not exist, and every figure in
 > `sample_data/` is invented. It shows the method, not real savings.
 
-**Status:** step 3 of 10. The app loads sales and item costs and reports missing data.
-Profit figures are calculated and tested, but not on a screen yet. No recommendations yet.
+**Status:** step 4 of 10. The app loads sales and item costs, reports missing data and shows
+an Overview screen with profit figures and charts. No recommendations yet.
 
 ## Run it (Windows)
 

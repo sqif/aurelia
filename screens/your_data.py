@@ -1,27 +1,12 @@
 """The "Your data" screen: choose files, match columns, see what is missing."""
 
-from pathlib import Path
-
 import streamlit as st
 
 from aurelia import checks, load, settings
+from aurelia.sample import FAKE_LABEL, SAMPLES, looks_fake
 
-SAMPLES = Path(__file__).resolve().parent.parent / "sample_data"
-FAKE_LABEL = "**FAKE DATA:** Creekside Coffee does not exist. Every figure is invented."
 SHOW = {"Stop": st.error, "Warning": st.warning, "Note": st.info}
 LATER_FILES = "expenses.csv, inventory.csv, customers.csv and staff_shifts.csv"
-
-
-@st.cache_data
-def sample_keys():
-    """Receipt and time pairs in the fake cafe, to recognise copies of it."""
-    table = load.read_csv((SAMPLES / "sales.csv").read_bytes())
-    return set(zip(table["receipt_id"], table["sold_at"].str[:10]))
-
-
-def looks_fake(clean):
-    pairs = set(zip(clean["receipt_id"], clean["sold_at"].dt.strftime("%Y-%m-%d")))
-    return len(pairs & sample_keys()) > len(pairs) / 2
 
 
 def match_columns(raw, kind, key):
@@ -76,7 +61,12 @@ label = st.empty()
 
 use_own = False
 if settings.uploads_allowed():
-    use_own = st.radio("Which data?", ["Fake café sample", "My own files"], horizontal=True) == "My own files"
+    # Remember the choice and the checked files, so the Overview screen can use them.
+    choices = ["Fake café sample", "My own files"]
+    st.session_state.setdefault("which", choices[st.session_state.get("use_own", False)])
+    use_own = st.radio("Which data?", choices, horizontal=True, key="which") == choices[1]
+    st.session_state["use_own"] = use_own
+    own = st.session_state.setdefault("own", {})
 else:
     st.caption("Uploads are switched off on this copy. It shows the fake café only.")
 
@@ -86,9 +76,13 @@ for kind, file_name in checks.FILE_NAMES.items():
     if use_own:
         upload = st.file_uploader(f"Upload {file_name}", type="csv", key=f"upload-{kind}")
         if upload is None:
-            st.info("No file yet.")
+            if kind in own:
+                results[kind] = own[kind]
+                st.info(f"Using the {file_name} you uploaded earlier. Upload again to replace it.")
+            else:
+                st.info("No file yet.")
             continue
-        results[kind] = handle_file(kind, upload.getvalue(), f"{kind}-{upload.file_id}")
+        results[kind] = own[kind] = handle_file(kind, upload.getvalue(), f"{kind}-{upload.file_id}")
     else:
         results[kind] = handle_file(kind, (SAMPLES / file_name).read_bytes(), f"{kind}-sample")
 

@@ -3,22 +3,12 @@
 It only shows figures. All the maths is in aurelia/calculate.py.
 """
 
-from pathlib import Path
-
-from aurelia import calculate, checks, load
-
-SAMPLE = Path(__file__).resolve().parent / "sample_data"
-
-
-def _clean(name, check):
-    raw = load.read_csv((SAMPLE / f"{name}.csv").read_bytes())
-    return check(raw, load.guess_mapping(raw.columns, name)).clean
-
+from aurelia import calculate, sample
 
 def sample_lines():
     """Every sample sale with its figures, and the item costs table."""
-    costs = _clean("item_costs", checks.check_item_costs)
-    return calculate.line_figures(_clean("sales", checks.check_sales), costs), costs
+    sales, costs = sample.load_sample()
+    return calculate.line_figures(sales.clean, costs.clean), costs.clean
 
 
 def main():

@@ -4,3 +4,11 @@ gatherUsageStats = false
 
 [server]
 showEmailPrompt = false
+
+# Warm café colours
+[theme]
+base = "light"
+primaryColor = "#8B5A2B"
+backgroundColor = "#FBF6EE"
+secondaryBackgroundColor = "#F1E7D8"
+textColor = "#3B2A1E"

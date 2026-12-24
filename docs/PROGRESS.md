@@ -1,7 +1,7 @@
 # Progress
 
-**Now:** step 3 is built and tested (2026-12-24).
-**Next:** step 4, on **Sonnet 5.6, Medium**.
+**Now:** step 4 is built and tested (2026-12-25).
+**Next:** step 5, on **Opus 5.6, High**.
 
 **Not done:** my own hand calculation. Claude worked the example out by hand instead, before running it. To check it myself, see the table at the top of `tests/test_hand_example.py`.
 
@@ -12,6 +12,7 @@
 | 1 Plan | `PLAN.md` written and agreed. Tools chosen: Streamlit, pandas, Plotly, pytest | 2026-12-23 |
 | 2 Data and upload | All six fake files made. "Your data" screen loads sales and item costs and flags missing data. 33 tests pass | 2026-12-23 |
 | 3 Calculations | `calculate.py` gives net sales, VAT, item cost, gross profit and margin. It matches a hand calculation done by Claude, not by me. 59 tests pass | 2026-12-24 |
+| 4 Dashboard | Overview screen with key figures, four charts, date and product filters. Chart figures equal step 3 figures. 69 tests pass | 2026-12-25 |
 
 ## The fake café (my choices)
 - **Creekside Coffee**, Dubai. Open 07:00 to 22:00 every day.
@@ -22,14 +23,21 @@
 | File | What it does |
 |---|---|
 | `app.py`, `screens/your_data.py` | The app and its first screen |
+| `screens/overview.py` | Key figures, charts and filters |
+| `aurelia/overview.py`, `aurelia/charts.py` | Filtering and formatting, and the Plotly charts. No maths |
+| `aurelia/sample.py` | Loads the fake café and recognises copies of it |
 | `aurelia/load.py` | Reads a CSV and matches column names |
 | `aurelia/checks.py` | Missing-data checks. `check_sales` and `check_item_costs` return the clean table, rows set aside and messages |
 | `aurelia/settings.py` | Uploads are off unless `local_settings.toml` says on. Also holds the VAT rate (5% unless changed) |
 | `aurelia/calculate.py` | Every financial figure, in total and by product, day and month |
-| `show_figures.py` | Prints the fake café's figures, until step 4 adds a screen |
-| `tests/` | 59 tests |
+| `show_figures.py` | Prints the fake café's figures in the terminal |
+| `tests/` | 69 tests |
 
-**For step 4:** get the lines once with `line_figures(sales.clean, costs.clean, vat_percent)`, filter those rows by date or product, then call `total`, `by_product`, `by_day` or `by_month` on them. Do no maths in the screens. The fake café always uses 5% VAT; use `settings.vat_percent()` only for the owner's own files. An empty figure (NaN) means "cannot be calculated": show it as a dash, never as 0. Always show "Before rent, wages and other expenses".
+**For step 5:** get lines with `line_figures` once, then use `total`, `by_product`, `by_day` or `by_month`. Do no maths in the screens. The fake café always uses 5% VAT; use `settings.vat_percent()` only for the owner's own files. An empty figure (NaN) means "cannot be calculated": show it as a dash, never as 0. Always show "Before rent, wages and other expenses". The Overview reads the owner's files from `st.session_state["own"]` when `use_own` is set.
+
+## Looks (my choices, step 4)
+- Warm café style: cream background, coffee-brown and caramel charts (set in `.streamlit/config.toml` and `aurelia/charts.py`).
+- Overview is one scrolling page: filters, key figures, then charts.
 
 ## Rules set in step 3
 - A refund takes back the sale but not the item's cost, because a refunded coffee was still made and usually cannot be sold again (my decision, 2026-12-24).

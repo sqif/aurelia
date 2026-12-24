@@ -47,3 +47,20 @@ Three ways. A small example worked out by hand matches the code on every row. Th
 
 **3. Why not average the margins of all the products to get the overall margin?**
 Products sell in different amounts. If one product sells 1,000 at a 40% margin and another sells 10 at 80%, the average says 60%, but the café really keeps about 40%. So I add up all the profit first, then divide by all the net sales.
+
+## Step 4: The Overview screen
+
+**How to run it:** in the project folder, `.venv\Scripts\python -m streamlit run app.py --server.address localhost`, open http://localhost:8501 and click **Overview**.
+**What you should see:** the FAKE DATA label, a warning about 2 days with no sales, net sales of AED 1,657,770.48, gross profit of AED 1,037,907.68, a margin of 62.6%, and four charts that change with the filters.
+
+**New words:** a **filter** keeps only the rows you ask for. A **hover label** is the small box that appears when the mouse is over a bar.
+
+**1. How do you know the charts show the right numbers?**
+The screen does no maths. It filters the sales rows and asks the same calculation code that was tested in step 3. A test reads the numbers inside each chart and checks they equal the calculation, with and without filters.
+
+**2. Why show a dash instead of 0 when something cannot be calculated?**
+Zero is a claim: "this made no profit". A dash says "I do not know", for example when a product has no cost. Showing 0 could make an owner drop a product that is doing well.
+
+**3. Why did you use bar charts?**
+Bars start at zero, so their lengths compare fairly. Products have long names, so their bars are horizontal. Days with no sales show as gaps instead of a line drawn across them.
+
