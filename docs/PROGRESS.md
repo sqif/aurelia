@@ -76,7 +76,34 @@ Claude's choices, fixed in commit 5af7b98 **before** the checks were run on the 
 - One bug was fixed: a cost already in force for all 3 recent months was labelled an estimate, because the first sale of the day is after midnight.
 - Dates were added to two sentences, and a note about the blind spot below.
 
-**Known blind spot, for step 9:** checks 2 and 4 compare 3-month averages, so a drop that began in the last month or two can be missed. The fake café seems to have one: spending per receipt falls from September to November while receipts stay steady, and check 4 reports nothing. This was noticed in the results, not in the answer folder. The rule was **not** changed to catch it, because that would be fitting the check to the sample. Decide in step 9, after the results are marked.
+**Known blind spot, for step 9:** check 4 reports a fall in spending per receipt only while the number of receipts moves less than 10%. On the fake café it reports nothing, although spending per receipt from September to November is 10.4% below the 3 months just before (past the 5% limit) and 10.9% below the first 3 months. Receipts rose 19.5% and 10.6% in those two comparisons, so both were rejected. (An earlier version of this note blamed the 3-month averaging. That was wrong: corrected in step 6, with the figures calculated again.) This was noticed in the results, not in the answer folder. The rule was **not** changed, because that would be fitting the check to the sample. Decide in step 9, after the results are marked. Checks 2 and 4 also compare 3-month averages, so a drop that began in the last month or two can be missed.
+
+## Rules set in step 6 (fixed before checks 6 to 9 were run on the fake café)
+My choices (2026-12-25):
+- **Check 6:** a weekday is flagged when its daily expenses are **25% or more** above similar days.
+- **Check 7:** the café needs at least **2 people** at any time.
+- **Check 8:** more than **8%** of a stock item thrown away is too much.
+- **Check 9:** a **regular** is a member with **2 or more visits in a month**. Flag a **10%** drop in their visits.
+- "Urgent supply top-up" **is counted** as an expense, with a warning that it may overlap with item cost.
+
+Claude's choices:
+
+| Rule | Value |
+|---|---|
+| Check 6 | Only expenses marked `day`. Monday to Friday compared with each other, Saturday with Sunday, latest 3 whole months. Higher in at least 65% of weeks. AED = the gap x how often that weekday comes in a month |
+| Check 7 | For each weekday and hour: people needed = sales / the café's usual sales per staff hour, rounded up, never below 2. Extra = 1 or more whole people above that, for 2 hours or more in a row, in at least 65% of weeks. All such times make **one** finding. No staff ID is ever shown |
+| Check 8, waste | Wasted / (used + wasted) over the latest 3 months. AED = only the waste above 8% |
+| Check 8, adding up | A day is wrong when opening + received - used - wasted differs from closing by more than 0.01. AED = the value of the missing stock |
+| Check 9 | Visits by regulars a month, per day with sales. Compared like checks 2 and 4: with the 3 months before, then the first 3 |
+| All checks | Still shown only from AED 500 a month, ranked the same way |
+
+**How sure:** checks 6 and 7: under 8 weeks is low; true in 80% of weeks is high, otherwise medium. Waste: above 8% for 3 months in a row is high, 2 medium, 1 low. Adding up: 8 or more wrong days is high, 3 or more medium, else low. Check 9: like checks 2 and 4.
+
+**Files and operating profit**
+- Operating profit = gross profit - expenses - wages - wasted stock. Monthly bills are shared evenly over the days of their month.
+- It is left empty, never 0, for a time with a gap: no file; a month with no expenses or without a monthly bill that other months have; a day with sales but no shift; more than 7 days in a row with no stock count; a bad row set aside (all months, if its date cannot be read); sales with no item cost.
+- Expense rows for wages or ingredients are set aside, because they are counted elsewhere.
+- A shift that ends before it starts ends the next day. Impossible: a time such as 25:00, start equal to end, longer than 16 hours, or one person on two shifts at once.
 
 ## Rules set in step 3
 - A refund takes back the sale but not the item's cost, because a refunded coffee was still made and usually cannot be sold again (my decision, 2026-12-24).
