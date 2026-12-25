@@ -125,7 +125,7 @@ def show_chat(files, key):
         st.error(f"**The AI analyst cannot start.** {error} Every other screen still works.")
         return
     if files.fake:
-        st.warning(sample.FAKE_LABEL)
+        st.warning(files.fake)
 
     mark = fingerprint(files)
     if st.session_state.get("business_mark") != mark:

@@ -14,10 +14,11 @@ from aurelia import calculate, checks, overview
 
 # ---- The rules. The first two are the owner's choices, the rest are explained in PROGRESS.md ----
 LOW_MARGIN_PCT = 50  # a product below this margin earns too little
-SMALLEST_PROBLEM_AED = 500  # a month; smaller problems are counted but not shown
+SMALLEST_PROBLEM_AED = 500  # a month; smaller problems are only named in one line
+SMALL_ONES_NAMED = 3  # the biggest of them
 RECENT_MONTHS = 3  # "now" means the latest 3 whole months
 REAL_CHANGE_PCT = 5  # smaller changes are treated as ordinary ups and downs
-STEADY_RECEIPTS_PCT = 10  # receipts are "steady" when they moved less than this
+STEADY_RECEIPTS_PCT = 10  # receipts are "steady" when they moved less than this; check 4 also allows a rise
 WEAK_DAY_PCT = 15  # a weekday this far below similar weekdays is weak
 WEAK_HOURS_PCT = 30  # one hour jumps around more than a whole day, so the gap must be bigger
 PATTERN_SHARE = 0.65  # a weak day must be weak in at least this share of weeks
@@ -41,7 +42,7 @@ NAMES = {
     1: "Popular products that earn little profit",
     2: "Profit falling over time",
     3: "Item cost rising while the price stays the same",
-    4: "Spending per receipt falling while the number of receipts is steady",
+    4: "Spending per receipt falling while the number of receipts is steady or rising",
     5: "Unusually weak days or hours",
     6: "Days with regularly higher expenses",
     7: "More staff hours than the sales at that time need",
@@ -131,7 +132,7 @@ class CheckResult:
     number: int
     not_checked: str = ""  # the reason, when the check could not run
     findings: list = field(default_factory=list)
-    small: int = 0  # problems below SMALLEST_PROBLEM_AED
+    smaller: list = field(default_factory=list)  # (title, AED a month) of problems below SMALLEST_PROBLEM_AED
     notes: list = field(default_factory=list)
 
     @property
@@ -142,19 +143,22 @@ class CheckResult:
     def status(self):
         if self.not_checked:
             return f"Not checked: {self.not_checked}"
-        if self.findings:
-            text = f"{len(self.findings)} found"
-        else:
-            text = "Checked, nothing found"
-        if self.small:
-            text += f" ({self.small} under AED {SMALLEST_PROBLEM_AED:,} a month not shown)"
-        return text
+        limit = f"AED {SMALLEST_PROBLEM_AED:,} a month"
+        text = f"{len(self.findings)} found" if self.findings else "Checked, nothing found"
+        if not self.smaller:
+            return text
+        biggest = sorted(self.smaller, key=lambda one: -one[1])
+        names = [f"{title} (about {_aed(aed)})" for title, aed in biggest[:SMALL_ONES_NAMED]]
+        if len(biggest) > SMALL_ONES_NAMED:
+            names.append(f"and {len(biggest) - SMALL_ONES_NAMED} more")
+        text += f". Smaller, under {limit}: " if self.findings else f" above {limit}. Smaller: "
+        return text + "; ".join(names) + "."
 
     def add(self, finding):
         if finding.money.aed_per_month >= SMALLEST_PROBLEM_AED:
             self.findings.append(finding)
         else:
-            self.small += 1
+            self.smaller.append((finding.title, finding.money.aed_per_month))
 
 
 # ---- Running and ranking ----
@@ -399,8 +403,9 @@ def falling_spend(data):
         day_before, day_now = calculate.average_day(old), calculate.average_day(new)
         spend = calculate.change_pct(day_before["spend_per_receipt"], day_now["spend_per_receipt"])
         receipts = calculate.change_pct(day_before["receipts"], day_now["receipts"])
-        if not (spend <= -REAL_CHANGE_PCT and abs(receipts) < STEADY_RECEIPTS_PCT):
+        if not (spend <= -REAL_CHANGE_PCT and receipts > -STEADY_RECEIPTS_PCT):
             continue
+        rose = receipts >= STEADY_RECEIPTS_PCT
         months = _month_table(rows, before + data.recent)
         sure, why = _how_sure_of_fall(data, months["spend_per_receipt"], before, "spend_per_receipt")
         sales = calculate.spend_fall_per_month(day_before, day_now, len(weekdays))
@@ -411,10 +416,11 @@ def falling_spend(data):
             title="Customers spend less per visit",
             saw=(f"The average receipt went from {_aed2(day_before['spend_per_receipt'])} ({_period(before)}) to "
                  f"{_aed2(day_now['spend_per_receipt'])} ({_period(data.recent)}), {-spend:.1f}% less. "
-                 f"It happened at the same time as the number of receipts stayed steady ({day_before['receipts']:.0f} a day, "
+                 f"At the same time the number of receipts {'rose' if rose else 'stayed steady'} ({day_before['receipts']:.0f} a day, "
                  f"then {day_now['receipts']:.0f}) and items per receipt went from "
                  f"{day_before['items_per_receipt']:.2f} to {day_now['items_per_receipt']:.2f}. "
-                 "Amounts are without VAT."),
+                 + (f"Net sales went from {_aed(day_before['net_sales'])} to {_aed(day_now['net_sales'])} a day. "
+                    if rose else "") + "Amounts are without VAT."),
             evidence=Evidence(
                 _shown_months(months, ["days", "spend_per_receipt", "receipts", "items_per_receipt"]),
                 _month_bars(months, "spend_per_receipt", data.recent, "Spending per receipt (AED, without VAT)"),
@@ -424,7 +430,9 @@ def falling_spend(data):
             sure=sure, sure_why=why,
             reasons=("Customers may be skipping extras such as food.",
                      "Customers may be choosing cheaper products."),
-            others=(SEASONS, "Discounts, or more people paying separately, also make receipts smaller."),
+            others=(SEASONS, "Discounts, or more people paying separately, also make receipts smaller.")
+                   + (("More visitors who buy one small thing also bring the average down. That is not always a loss: "
+                       "total sales can still be higher.",) if rose else ()),
             check_first=("Did items per receipt fall, or did people choose cheaper items?",
                          "Were there discounts or menu changes in these months?"),
             action="Try one simple offer, such as a drink with a pastry, and compare receipts before and after."))
@@ -686,7 +694,7 @@ def overstaffed(data):
             (("staff_shifts.csv", int(data.shifts["shift_date"].isin(days).sum())),
              ("sales.csv", int(now["sold_at"].dt.normalize().isin(days).sum()))), _period(data.recent)),
         money=Money(total, f"{extra_hours:,.0f} extra staff hours a month x the hourly cost of the people on shift "
-                           f"at those times. People needed = net sales in the hour / {_aed(usual)} (the café's usual "
+                           f"at those times. People needed = net sales in the hour / {_aed(usual)} (the usual "
                            f"sales per staff hour), rounded up, and never below {MINIMUM_STAFF}.",
                     kind="extra wages"),
         sure=sure,
@@ -917,13 +925,12 @@ def _earlier_periods(data):
 
 def _one_fall(result, problem):
     """The same fall seen from two starting points is one problem. Say so if nothing was compared."""
-    result.small = 0 if result.findings else min(result.small, 1)
+    result.smaller = [] if result.findings else result.smaller[:1]
     result.not_checked = problem
     if not problem:
         if result.number == 4:
-            result.notes.append("Only reports a fall in spending while the number of receipts moves less than "
-                                f"{STEADY_RECEIPTS_PCT}%. If receipts rise or fall more than that, a drop in "
-                                "spending per receipt is not reported.")
+            result.notes.append("Does not report smaller receipts when the number of receipts also "
+                                f"fell by {STEADY_RECEIPTS_PCT}% or more. That is a different problem.")
         else:
             result.notes.append("Compares 3-month averages, so a drop that began in the last month or two may "
                                 "not show yet.")

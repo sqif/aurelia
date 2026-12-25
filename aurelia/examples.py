@@ -32,14 +32,15 @@ EXAMPLES = (
      "about": "The answer quotes the two biggest findings word for word.",
      "picks": [_pick("findings")],
      "written": (
+         "Customers spend less per visit. The average receipt went from AED 31.66 (Jun 2026 to Aug 2026) to "
+         "AED 28.37 (Sep 2026 to Nov 2026), 10.4% less. At the same time the number of receipts rose (146 a day, "
+         "then 174) and items per receipt went from 1.84 to 1.67. Net sales went from AED 4,610 to AED 4,935 a day. "
+         "Amounts are without VAT. Customers spend less per visit: about AED 10,648 a month in gross profit. "
+         "How sure: medium. "
          "More staff on shift than sales need at some times. From Sep 2026 to Nov 2026, there were 5 times in "
          "the week with at least one person more than the sales needed, for 2 hours or more in a row. The "
          "biggest was Tuesday 14:00 to 19:00: 6.2 people on shift on average, 2.4 needed. More staff on shift "
-         "than sales need at some times: about AED 7,026 a month in extra wages. How sure: high. "
-         "Spanish Latte sells well but earns little. From Sep 2026 to Nov 2026, Spanish Latte was among the "
-         "better-selling products (5,253 sold), but it kept only 35.6% of its net sales as gross profit. Your "
-         "limit is 50%, and all products together kept 61.2%. Spanish Latte sells well but earns little: about "
-         "AED 5,262 a month in gross profit. How sure: high.")},
+         "than sales need at some times: about AED 7,026 a month in extra wages. How sure: high.")},
     {"question": "What was our profit in December 2026?",
      "about": "The fake café has no sales for December, so AURELIA refuses instead of guessing.",
      "picks": _JUNE,  # never used: our code refuses before anything would be asked

@@ -4,7 +4,7 @@ import pandas as pd
 import streamlit as st
 
 from aurelia import calculate, checks, load, overview, settings
-from aurelia.sample import FAKE_LABEL, SAMPLES, looks_fake
+from aurelia.sample import FAKE_LABEL, SAMPLES, fake_label
 
 SHOW = {"Stop": st.error, "Warning": st.warning, "Note": st.info}
 
@@ -123,8 +123,9 @@ summary.table(pd.DataFrame(
 
 usable = {kind: r for kind, r in results.items() if r and r.can_continue}
 sales, costs = usable.get("sales"), usable.get("item_costs")
-if not use_own or (sales and looks_fake(sales.clean)):
-    label.warning(FAKE_LABEL)
+fake = FAKE_LABEL if not use_own else fake_label(sales.clean) if sales else None
+if fake:
+    label.warning(fake)
 
 st.subheader("The files together")
 if sales and costs:

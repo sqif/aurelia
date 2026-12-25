@@ -21,10 +21,17 @@ FILE_NAMES = {"sales": "sales.csv", "item_costs": "item_costs.csv", "expenses": 
 
 # Expense categories with these words are already counted in staff_shifts.csv or item_costs.csv
 COUNTED_ELSEWHERE = r"wage|salar|payroll|staff cost|ingredient"
+# Stock bought for sale: item_costs.csv already counts it, one sale at a time. Tools and machines are not stock.
+STOCK_BOUGHT = (r"^(?!.*(?:equip|machine|furnit|vehicle|software|comput|uniform|clean))"
+                r".*(?:purchas|wholesale|cost of goods|cogs)")
 # Counted as expenses, but they may partly be ingredients that item cost already has
 MAY_OVERLAP = r"suppl|top.?up"
 STOCK_TOLERANCE = 0.01  # a smaller difference is only rounding
 LONGEST_SHIFT_HOURS = 16
+NUMBER_COLUMNS = ("quantity", "unit_price_aed", "unit_cost_aed", "amount_aed", "opening_qty", "received_qty",
+                  "used_qty", "wasted_qty", "closing_qty", "hourly_cost_aed")
+THOUSANDS = r"^-?\d{1,3}(?:,\d{3})+(?:\.\d+)?$"  # 2,400.00
+DECIMAL_COMMA = r"^-?\d+,\d{1,2}$"  # 10,50
 CLOCK = r"^(?P<h>\d{1,2}):(?P<m>\d{2})(?::\d{2})?$"
 
 ISO_DATE = r"^(?P<y>\d{4})-(?P<m>\d{1,2})-(?P<d>\d{1,2})(?:[ T](?P<t>\d{1,2}:\d{2}(?::\d{2})?))?$"
@@ -111,10 +118,35 @@ def _prepare(raw, mapping, kind):
     if table.empty:
         return None, [Issue("Stop", f"{name}: the file has column names but no rows.")]
 
+    issues += _tidy(table, name)
     ignored = [c for c in raw.columns if c not in used]
     if ignored:
         issues.append(Issue("Note", f"{name}: columns not used: {', '.join(map(str, ignored))}."))
     return table, issues
+
+
+def _tidy(table, name):
+    """Two ways of writing that have only one meaning. Changes the table, and says so in a Note."""
+    notes = []
+    for column in table.columns.intersection(NUMBER_COLUMNS):
+        text = table[column]
+        commas = text.str.match(THOUSANDS)
+        if commas.any() and not text.str.match(DECIMAL_COMMA).any():  # with 10,50 in it, 2,400 could mean 2.4
+            table[column] = text.mask(commas, text.str.replace(",", ""))
+            one = commas.idxmax()
+            are = "is" if commas.sum() == 1 else "are"
+            notes.append(Issue("Note", f"{name}: {_plural(int(commas.sum()), 'number')} written with a comma, such as "
+                                       f"{text[one]}, {are} read as {table[column][one]} ({column})."))
+    if "product_id" in table:
+        codes = table["product_id"]
+        capitals = codes.str.upper()
+        small = codes != capitals
+        if small.any():
+            table["product_id"] = capitals
+            one = small.idxmax()
+            notes.append(Issue("Note", f"{name}: product codes in small letters, such as {codes[one]}, are read as "
+                                       f"{capitals[one]} ({_plural(int(small.sum()), 'row')})."))
+    return notes
 
 
 class _SetAside:
@@ -187,6 +219,12 @@ def check_sales(raw, mapping, day_first=None, today=None):
 
     sold_days = clean["sold_at"].dt.normalize()
     quiet = pd.date_range(sold_days.min(), sold_days.max()).difference(sold_days)
+    weekly = [d for d in range(7) if not (sold_days.dt.day_of_week == d).any() and (quiet.day_of_week == d).sum() >= 4]
+    for d in weekly:
+        closed = quiet[quiet.day_of_week == d]
+        issues.append(Issue("Warning", f"sales.csv: no sales on any {closed[0]:%A} ({_plural(len(closed), 'day')}), so "
+                                       "it looks like a weekly closing day. If you were open, those sales are missing."))
+    quiet = quiet[~quiet.day_of_week.isin(weekly)]
     if len(quiet):
         listed = ", ".join(d.strftime("%Y-%m-%d") for d in quiet[:10])
         if len(quiet) > 10:
@@ -307,6 +345,11 @@ def check_expenses(raw, mapping, day_first=None, today=None):
     aside.add(table.duplicated(), "repeated row", "as repeated rows (the first copy is kept)", harmless=True)
     aside.add(elsewhere, "wages or ingredients",
               "because wages and ingredients are counted in staff_shifts.csv and item_costs.csv", harmless=True)
+    bought = table["category"].str.lower().str.contains(STOCK_BOUGHT, regex=True)
+    names = ", ".join(f"'{name}'" for name in sorted(table.loc[bought & ~elsewhere, "category"].unique()))
+    aside.add(bought, "stock bought for sale",
+              f"because {names} looks like stock bought to sell, which item_costs.csv already counts. If it is something "
+              "else, rename the category", harmless=True)
     aside.add(amount.isna(), "amount is not a number", "because the amount is not a number")
     aside.add(amount < 0, "negative amount", "because the amount is negative")
     aside.add(~covers.isin(["day", "month"]), "covers must be day or month",

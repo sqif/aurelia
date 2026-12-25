@@ -60,7 +60,7 @@ if not view.rows:
 
 st.subheader("After running costs")
 if op is None:
-    st.info("Running costs belong to the whole café, not to single products. Clear the product filter "
+    st.info("Running costs belong to the whole business, not to single products. Clear the product filter "
             "to see operating profit.")
 else:
     cards = [*st.columns(2), *st.columns(2)]

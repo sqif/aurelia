@@ -1,12 +1,16 @@
-"""The fake café's sample files: loading them, and recognising copies of them."""
+"""The fake café's sample files: loading them, and recognising copies of our two fake businesses."""
 
 from functools import lru_cache
 from pathlib import Path
 
+import pandas as pd
+
 from aurelia import checks, load
 
-SAMPLES = Path(__file__).resolve().parent.parent / "sample_data"
+ROOT = Path(__file__).resolve().parent.parent
+SAMPLES, SECOND = ROOT / "sample_data", ROOT / "second_business"
 FAKE_LABEL = "**FAKE DATA:** Creekside Coffee does not exist. Every figure is invented."
+SECOND_LABEL = "**FAKE DATA:** Marigold Lane (a flower shop) does not exist. Every figure is invented."
 
 
 OTHER_KINDS = ("expenses", "inventory", "customers", "staff_shifts")
@@ -27,14 +31,18 @@ def load_others():
     return {kind: _load(kind) for kind in OTHER_KINDS}
 
 
-@lru_cache(maxsize=1)
-def _sample_keys():
-    """Receipt and day pairs in the fake café."""
-    table = load.read_csv((SAMPLES / "sales.csv").read_bytes())
-    return frozenset(zip(table["receipt_id"], table["sold_at"].str[:10]))
+@lru_cache(maxsize=2)
+def _keys(label):
+    """Receipt and day pairs in one of our fake businesses."""
+    if label == FAKE_LABEL:
+        table = load.read_csv((SAMPLES / "sales.csv").read_bytes())
+        return frozenset(zip(table["receipt_id"], table["sold_at"].str[:10]))
+    table = load.read_csv((SECOND / "FAKE_till_export.csv").read_bytes())
+    days = pd.to_datetime(table["Date & Time"].str[:10], format="%d/%m/%Y", errors="coerce")
+    return frozenset(zip(table["Bill No"], days.dt.strftime("%Y-%m-%d")))
 
 
-def looks_fake(clean_sales):
-    """True when most of these sales are copied from the fake café."""
+def fake_label(clean_sales):
+    """The label to show when most of these sales are copied from a fake business of ours, else None."""
     pairs = set(zip(clean_sales["receipt_id"], clean_sales["sold_at"].dt.strftime("%Y-%m-%d")))
-    return len(pairs & _sample_keys()) > len(pairs) / 2
+    return next((label for label in (FAKE_LABEL, SECOND_LABEL) if len(pairs & _keys(label)) > len(pairs) / 2), None)

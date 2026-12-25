@@ -16,6 +16,7 @@ from pathlib import Path
 DATA = Path(__file__).resolve().parent / "sample_data"
 AVERAGE_MONTH = 365 / 12  # days
 RECENT = (9, 10, 11)  # the latest 3 whole months
+BEFORE = (6, 7, 8)  # the 3 months just before
 FIRST = (1, 2, 3)
 
 
@@ -117,6 +118,8 @@ def finding_amounts(sales, names, shifts):
     found["Butter Croissant: cost rise"] = ((croissants[-1]["unit_cost"] - croissants[0]["unit_cost"])
                                             * made / days * AVERAGE_MONTH)
 
+    found["Smaller receipts"] = smaller_receipts(sales)  # check 4, reported since the rule change in step 9
+
     weekday = average_day(sales, RECENT, "net")  # check 5
     margin = sum(s["profit"] for s in recent) / sum(s["net"] for s in recent)
     found["Tuesdays are weak"] = ((mean(weekday[d] for d in (0, 2, 3, 4)) - weekday[1])
@@ -132,6 +135,24 @@ def finding_amounts(sales, names, shifts):
 
     found["Extra staff"] = extra_staff(recent, shifts)  # check 7
     return found
+
+
+def smaller_receipts(sales):
+    """Net sales per receipt now, against the 3 months before, x receipts a month x margin."""
+    def day(months):
+        net = mean(average_day(sales, months, "net").values())
+        seen, first_lines = set(), []
+        for s in sales:  # count each receipt once; a refund is not a visit
+            if s["quantity"] > 0 and s["receipt"] not in seen:
+                seen.add(s["receipt"])
+                first_lines.append({**s, "one": 1})
+        receipts = mean(average_day(first_lines, months, "one").values())
+        return net / receipts, receipts
+
+    (before, _), (now, receipts) = day(BEFORE), day(RECENT)
+    recent = [s for s in sales if s["month"] in RECENT]
+    margin = sum(s["profit"] for s in recent) / sum(s["net"] for s in recent)
+    return (before - now) * receipts * AVERAGE_MONTH * margin
 
 
 def extra_staff(recent, shifts):

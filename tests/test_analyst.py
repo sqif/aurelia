@@ -213,7 +213,7 @@ def test_all_findings_name_the_checks_that_were_not_run():
 
 
 def test_a_question_outside_the_list_is_refused():
-    assert refused(ask(StandIn([]), question="What will we sell next year?"), "I can answer questions about")
+    assert refused(ask(StandIn([]), question="What is the weather like?"), "I can answer questions about")
 
 
 @pytest.mark.parametrize("question", ["", "   ", "x" * 501])
@@ -531,10 +531,18 @@ def test_other_ways_of_writing_a_date_outside_the_data_are_refused(question):
 
 
 @pytest.mark.parametrize("question", [
-    "Net sales in 2026?", "2026 sales so far?", "Sales for 04/2026?", "Sales on 05/03/2026?", "Did we sell 2025 items?",
+    "Net sales in 2026?", "2026 sales so far?", "Did we sell 2025 items?",
     "Did net sales pass AED 2,025?", "Which 3 products sell best?"])
 def test_a_question_about_dates_in_the_data_is_not_refused(question):
     assert ask(StandIn([choose("total", "net_sales")], "Net sales were AED 3,040.00."), question=question).status == "answered"
+
+
+@pytest.mark.parametrize("question, start, end, sales", [
+    ("Sales for 04/2026?", "2026-04-01", "2026-04-30", "1,800.00"),
+    ("Sales on 05/03/2026?", "2026-03-05", "2026-03-05", "40.00")])
+def test_dates_in_numbers_are_answered_when_the_ai_picks_them(question, start, end, sales):
+    ai = StandIn([choose("total", "net_sales", start=start, end=end)], f"Net sales were AED {sales}.")
+    assert ask(ai, question=question).status == "answered"
 
 
 @pytest.mark.parametrize("question", ["What was profit last Christmas?", "How was Ramadan?", "Sales last month?",

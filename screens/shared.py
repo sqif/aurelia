@@ -35,7 +35,7 @@ class Files:
     costs: object
     others: dict
     use_own: bool
-    fake: bool
+    fake: str | None  # the FAKE DATA label, or None for real files
     vat: float
 
 
@@ -49,7 +49,9 @@ def chosen_files():
     else:
         (sales, costs), others = sample_results()
 
-    fake = not use_own or bool(sales and sales.can_continue and sample.looks_fake(sales.clean))
+    fake = sample.FAKE_LABEL
+    if use_own:
+        fake = sample.fake_label(sales.clean) if sales and sales.can_continue else None
     vat = calculate.DEFAULT_VAT_PERCENT if fake else settings.vat_percent()
     return Files(sales, costs, others, use_own, fake, vat)
 
@@ -60,7 +62,7 @@ def choose_data(needs_costs):
     sales, costs, others = files.sales, files.costs, files.others
     use_own, fake, vat = files.use_own, files.fake, files.vat
     if fake:
-        st.warning(sample.FAKE_LABEL)
+        st.warning(fake)
 
     has_sales = bool(sales and sales.can_continue)
     has_costs = bool(costs and costs.can_continue)
@@ -82,8 +84,8 @@ def choose_data(needs_costs):
                    + "\n".join(f"- {i.message}" for i in warnings))
     running = calculate.RunningCosts(lines, others.get("expenses"), others.get("inventory"),
                                      others.get("staff_shifts"))
-    return Chosen(lines, costs.clean if has_costs else None, "Fake café" if fake else "My own files",
-                  others, running)
+    label = {None: "My own files", sample.FAKE_LABEL: "Fake café"}.get(fake, "Fake flower shop")
+    return Chosen(lines, costs.clean if has_costs else None, label, others, running)
 
 
 def keeps_a_file():

@@ -1,7 +1,7 @@
 """The AI analyst's facts and rules. There is no chat screen here, and no connection to a paid AI.
 
 One question goes through these steps:
-  1. Code refuses what it can refuse at once (no file, wrong dates, a question about one person).
+  1. Code refuses what it can refuse at once (no file, wrong dates, the future, a question about one person).
   2. The AI picks calculations from our fixed list. It sees the question, the dates and product names.
   3. Code checks every pick and runs it with calculate.py and findings.py, or refuses and says why.
   4. The AI writes a short answer from those figures only.
@@ -18,7 +18,7 @@ from datetime import date
 
 import pandas as pd
 
-from aurelia import answer_check, calculate, checks, findings, overview
+from aurelia import answer_check, calculate, checks, findings, overview, question_rules
 from aurelia.answer_check import Fact
 
 LONGEST_QUESTION = 500  # characters
@@ -230,6 +230,9 @@ def ask(question, business, ai):
             raise CannotAnswer("That needs too many calculations at once. Please ask a smaller question.")
         parts = [_run(business, pick) for pick in picked]
         _refuse_unclear_time(question, business, picked)
+        if not question_rules.dates_fit(_without_products(question, business), picked, business.first, business.last):
+            raise CannotAnswer("The AI picked dates that are not the ones in your question, so nothing is shown. "
+                               "Please ask again and name the first and the last month.")
         return _write(question, business, ai, parts)
     except CannotAnswer as reason:
         return Answer("refused", str(reason))
@@ -300,6 +303,9 @@ def _check_question(question, business):
                 raise CannotAnswer("I do not answer questions about one person or one receipt, "
                                    "and their ids are never sent to the AI.")
 
+    if question_rules.asks_about_the_future(_without_products(question, business)):
+        raise CannotAnswer("I cannot say what will happen, or what would happen if something changed. I only know what "
+                           f"your files show, up to {_day(business.last)}. Ask me about those dates instead.")
     if _names_a_date_outside(question, business):
         raise _outside(business)
 
@@ -316,11 +322,16 @@ _UNCLEAR_TIME = re.compile(
     r"|\b(?:christmas|new year|easter|ramadan|eid|diwali|national day|holidays?|summer|winter|spring|autumn)\b")
 
 
+def _without_products(question, business):
+    """A product may be called Summer Tea or Will's Blend, which is not a time."""
+    for label in business.labels.values():
+        question = re.sub(re.escape(label), " ", question, flags=re.IGNORECASE)
+    return question
+
+
 def _names_a_date_outside(question, business):
     """Does the question name a year, quarter, month or day that the sales do not cover?"""
-    text = re.sub(r"\bMay (?=I\b|we\b)", "", question)
-    text = re.sub(r"\b(jan|febr)uary|\b(april|june|july|august|(sept|nov|dec)ember|october)\b|\b(march|may)(?= 20\d\d)",
-                  lambda m: m.group().capitalize(), text)
+    text = question_rules.tidy(question)
     days = {(d.year, d.month, d.day) for d in business.running.days}
     if not all(any(all(s is None or s == d for s, d in zip(said, day)) for day in days)
                for said in answer_check.dates(text)):
@@ -347,10 +358,7 @@ def _names_a_date_outside(question, business):
 
 def _refuse_unclear_time(question, business, picked):
     """"Last Christmas" must not quietly become a figure for all the dates in the files."""
-    text = question.casefold()
-    for label in business.labels.values():
-        text = text.replace(label.casefold(), " ")  # a product may be called Summer Tea
-    if not _UNCLEAR_TIME.search(text):
+    if not _UNCLEAR_TIME.search(_without_products(question, business).casefold()):
         return
     everything = ("", f"{business.first:%Y-%m-%d}"), ("", f"{business.last:%Y-%m-%d}")
     if any(p["calculation"] in ("total", "by_product") and p["start"] in everything[0] and p["end"] in everything[1]
@@ -567,7 +575,7 @@ def _findings(business, number):
     part.notes = skipped + ([business.safe(note) for note in ran[0].notes] if number else [])
     for r in ran:
         if not r.findings:
-            part.facts.append(Fact("", "", f"{r.name}: {r.status}."))
+            part.facts.append(Fact("", "", f"{r.name}: {business.safe(r.status).rstrip('.')}."))
     if found:
         part.notes.append("Amounts a month are estimates, unless the Findings screen says they are calculated.")
     for f in found:
@@ -605,10 +613,14 @@ def _shown_change(kind, value):
     return "no change" if not re.search("[1-9]", text) else text
 
 
+def _day(when):
+    return f"{when.day} {when:%b %Y}"
+
+
 def _period(start, end):
     if start.day == 1 and end == start + pd.offsets.MonthEnd(0):
         return f"{start:%b %Y}"
-    return f"{start.day} {start:%b %Y} to {end.day} {end:%b %Y}"
+    return f"{_day(start)} to {_day(end)}"
 
 
 def _used(business, title, rows, measures, *when):

@@ -65,11 +65,11 @@ def test_low_margin_on_a_product_that_hardly_sells_is_not_reported():
     assert no_problem(low_margin_result(9, tea_sold=1))
 
 
-def test_small_problem_is_counted_but_not_shown():
+def test_small_problem_is_named_but_gets_no_card():
     # 0.5 missing on each of 20 teas a day is about AED 304 a month, under the 500 limit.
     result = low_margin_result(5.5)
-    assert not result.findings and result.small == 1
-    assert "1 under AED 500 a month not shown" in result.status
+    assert not result.findings and len(result.smaller) == 1
+    assert "nothing found above AED 500 a month" in result.status
 
 
 def test_low_margin_with_missing_costs():
