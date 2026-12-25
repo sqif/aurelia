@@ -156,7 +156,7 @@ That is why our figures, dates and files are always shown beside the answer, and
 All made after the hidden answers were opened. The first scores in `RESULTS.md` never change.
 
 My choices (2026-12-25):
-- **Check 4** reports smaller receipts when visits are steady **or rising**. Known price: a cheap new product that brings more visitors looks like a problem.
+- **Check 4** reports smaller receipts when visits are steady **or rising**. Known price: a cheap new product that brings more visitors looks like a problem. I saw this false alarm on the flower shop and chose to keep the rule.
 - **Check 9** stays as it is, so it still misses regulars who leave one by one while new ones join.
 - **AED 500** stays the line for a card. Smaller problems are named in one line in "What AURELIA checked".
 - The second fake business is a flower shop.
