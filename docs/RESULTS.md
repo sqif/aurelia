@@ -70,3 +70,49 @@ notes: busy-day staffing was touched by the Friday line above, and Ramadan disto
   wrong".
 - Two misses are blind spots that the screen itself mentions under "What these checks cannot see" (H3 and H10).
   Two are hidden by the AED 500 line (H8 and H9). One has no check at all (H11).
+
+## 3. The second business: Marigold Lane, a flower shop (also fake)
+
+First run, 2026-12-25, with the app's code unchanged since `9725d4f`. The data and its answers were saved in Git
+(`8f0cf13`) before AURELIA saw them. All six files went in through the real upload screen, with 31 columns matched by
+hand. The member list was left out at first, then added. **These marks are final too.**
+
+**This is a weaker test than real data.** The same AI wrote the checks and this data, and it had read the checks first.
+
+### Score: 3 of 7 problems found, 3 partly found, 1 missed, and the top finding was a false alarm
+
+| Problem | Mark | Why |
+|---|---|---|
+| F5 Potted Orchids are brought back far more often since August (1% before, 14% now) | **Missed** | No check looks at refunds for each product |
+| F4 Wednesdays from 16:00 to 20:00 are weak | Partly found | "Wednesdays are unusually weak" (27%), about the right money, but it never says that only four hours are weak |
+| F6 An extra assistant on quiet mornings, Sunday to Tuesday, 10:00 to 15:00 | Partly found | It named Monday 12:00 to 14:00 and Tuesday 13:00 to 15:00: AED 539 of about 1,170 a month. It missed Sunday, and put a Thursday handover first |
+| F7 Members come back less from the middle of August | Partly found | Reported with low certainty and the wrong size (18%). It compared autumn with quiet summer. Against last autumn the fall is about 37% |
+| F1 Single Red Rose sells most but earns little | Found | Margin 27.5% (planted: 27.5%) |
+| F2 Rose Bouquet cost rose twice, the price only a little | Found | AED 46 to 66, price 114.29 to 120.00 without VAT |
+| F3 Many lilies are thrown away | Found | 32.1% (planted: 32.5%), above the limit since June |
+
+### Reported, but not a problem
+
+| Reported | Judgement |
+|---|---|
+| **Number 1: "Mondays cost more in daily expenses", AED 28,734 a month, high certainty** | **False alarm, and a serious one.** Monday is when the shop buys its flowers. The same flowers are already in item cost, so they would also be counted twice in operating profit, without a warning |
+| Staffing on Thursday 14:00 to 16:00 | False alarm: a shift handover |
+| Staffing on Wednesday 16:00 to 18:00 | Real, but it follows from the weak Wednesdays (F4) |
+| Rose Bouquet sells well but earns little | Real, but it follows from F2 |
+
+Left alone, as it should: smaller receipts because of the new Mini Posy, Valentine's Day and Mother's Day, summer,
+Fridays, normal flower waste, Chocolate Box, two typing mistakes in the stock book, and the yearly licence.
+Some of these were only quiet because they are under AED 500: normal waste of roses, tulips and eucalyptus is above
+the 8% limit, which was chosen for a café.
+
+### How it coped with the mess
+
+| Handled well | Handled badly |
+|---|---|
+| Every bad row was set aside and counted exactly: 21 blank, 25 impossible dates, 4 future dates, 11 quantities in words, 41 repeats | **29 large orders written as "2,400.00" were set aside.** Net sales showed AED 922,498 instead of about 1,001,855. The warning counts the rows but does not say how much money is left out |
+| It asked whether the day or the month comes first | 128 codes in small letters (fl03) became 12 extra products with no cost. It did warn |
+| Salaries were not counted twice | "Flower purchases" were not noticed as item cost |
+| Missing rent, missing rota, missing stock counts and the product with no cost were all named, and operating profit stayed empty | The 3 days with a broken till were hidden in "and 58 more" closed Fridays |
+| "Not checked: needs customers.csv", then the check ran when the file came | The screens did not say FAKE DATA for this shop |
+
+The three totals it did show (net sales, item cost, gross profit) match a separate calculation to the last fils.
