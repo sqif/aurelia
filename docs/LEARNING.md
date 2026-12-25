@@ -104,10 +104,10 @@ It works out how much the café usually sells for each staff hour. If an hour ne
 **New words:** a **stand-in** is a pretend part used in tests, so they are free and always the same. An **API** is a way for one program to ask another for something. A **token** is a small piece of text, and AI is priced by tokens. An **API key** is a password for a program.
 
 **1. How do you stop the AI from making up numbers?**
-The AI never calculates. It picks from a fixed list, for example "total operating profit in June", and my code works out the figure. The AI then writes a sentence, and code checks that every number in it matches a figure we supplied. If one does not match, the answer is not shown.
+The AI never calculates. It picks from a fixed list, for example "total operating profit in June", and my code works out the figure. The AI then writes a sentence, and code checks that every number matches a figure we supplied and that the words around it fit. If anything is wrong, the answer is not shown.
 
 **2. What happens if the data needed for an answer is missing?**
 Code refuses, not the AI. For example, if the staff shifts file is missing, a question about operating profit gets no number and no zero. It says what is missing and which file is needed. Tests take each file away and check this.
 
 **3. What can your check not catch?**
-It checks numbers, dates, and words such as "because" or "should". It cannot judge an opinion with no number, or tell that the AI misunderstood the question. So the app always shows our own figures, dates and files next to the answer, and the owner can compare them.
+My first version had a list of banned words, and "Rent hurt profit" got through because nobody had banned "hurt". Now the AI may only use words from a short allowed list. Hints still get through, such as "With wages up 3.4%, net sales fell 19.7%". It also blocks some good answers. So the app always shows our own figures, dates and files next to the answer.

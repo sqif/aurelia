@@ -15,7 +15,7 @@
 | 4 Dashboard | Overview screen with key figures, four charts, date and product filters. Chart figures equal step 3 figures. 69 tests pass | 2026-12-25 |
 | 5 Findings | Checks 1 to 5, ranked, each with its evidence. Findings and Decisions screens. Approve and Reject only write to the log. 120 tests pass | 2026-12-25 |
 | 6 Other files | All six files load. Operating profit. Checks 6 to 9. 147 tests pass | 2026-12-25 |
-| 7 AI rules | The analyst picks from a fixed list, code calculates and checks the answer, and it refuses when data is missing. Off by default. No chat screen, no paid call. 312 tests pass | 2026-12-25 |
+| 7 AI rules | The analyst picks from a fixed list, code calculates and checks the answer, and it refuses when data is missing. Off by default. No chat screen, no paid call. 508 tests pass | 2026-12-25 |
 
 ## The fake café (my choices)
 - **Creekside Coffee**, Dubai. Open 07:00 to 22:00 every day.
@@ -42,12 +42,13 @@
 | `aurelia/answer_check.py` | The code check on every answer the AI writes |
 | `aurelia/claude_api.py` | The connection to the real AI. Used only when switched on |
 | `show_analyst.py` | Free demo: one answered, one refused and one blocked question |
-| `tests/` | 312 tests |
+| `tests/` | 508 tests |
 
 **For step 8 (chat screen):**
 - `business = analyst.load_business(sales, costs, others, vat_percent)` takes the checked files. Keep it in the session: the first question about findings takes several seconds.
 - `ai = claude_api.connect(key)` when `settings.ai_key()` gives a key, otherwise `ai = None`. `connect` raises `AIError` if the library is missing. **The public site must never have a key:** it shows recorded answers only.
 - `answer = analyst.ask(question, business, ai)`. Show `text`, then always `facts`, `evidence` and `notes`. Show `reasons` under `analyst.REASONS_TITLE`, and `suggestions` with a link to the Findings screen. Never show `problems` (the log of why an answer was blocked).
+- `text` starts with a line "Dates used: ...". Keep it easy to see.
 - Four results: `answered`, `refused`, `blocked` (the AI's words failed the check, so only our figures are shown) and `failed` (no connection).
 - Show text as plain text, not Markdown or HTML, because product names come from files.
 - Say before the first question what is sent to Anthropic. A real owner must agree first.
@@ -108,13 +109,29 @@ Claude's choices:
 | Strange product names | Too long, or with AED, % or a long number: sent as "Product 3" instead |
 | Blocked answers | Not shown and not tried again. Our own figures are shown instead |
 
-**What the answer check cannot catch:** two figures swapped in one sentence that names both; a wrong opinion with no figure ("sales are excellent"); a hint without a cause word ("after the new manager started, sales fell"); a question the AI misunderstood. That is why our figures, dates and files are always shown beside the answer. The check may also block some good answers. Only a live trial can show how often.
+**How an answer is checked** (made stricter after the first version let through "Rent hurt profit" and a profit called a loss):
+1. Findings must be quoted word for word. Our code wrote them, so the AI only picks which to quote.
+2. Every other sentence needs a supplied figure, with its measure, product and dates. So "Yes" and "No" are not allowed: code cannot tell if they are true.
+3. Only words on a short list may be used (`WORDS` in `answer_check.py`). A list of allowed words is safer than a list of banned ones, because nobody can think of every bad word.
+4. The words next to a figure must fit it: profit or loss, up or down, highest or lowest.
+
+**What the answer check cannot catch**
+- A hint made only of allowed words: "With wages up 3.4%, net sales fell 19.7%."
+- A change put in the wrong one of its two months: "fell by 19.7% in June", when it fell in July.
+- Swapped figures in a sentence that names more months, products or measures than it has figures.
+- A question the AI misunderstood, or a true answer that leaves out something important.
+
+That is why our figures, dates and files are always shown beside the answer, and every answer starts with "Dates used:".
+
+**The price: some good answers are blocked.** Claude wrote 30 bad and 30 good answers before the fix, and ran them only after it. First run: 0 of 30 bad ones shown, 10 of 30 good ones blocked. After the last changes: 0 and 11. Of those 11, 6 are reworded findings and 5 use words such as "made" or "came". The real AI is told the rules and the list, so its share may differ. Only a live trial can show it.
+
+**Dates in the question.** Code refuses years, quarters, months and dates outside the data, however they are written (2025, Q1 2025, 12/2025, FY25, last year). For "last Christmas", "Ramadan" or "last month", code refuses if the AI just uses all dates. **Limits:** if the AI picks wrong dates for such a phrase, code cannot tell, so look at "Dates used:". Years in words ("twenty twenty-five") are not recognised.
 
 **The question itself is sent as typed**, so do not type a person's name in it. Known ids are refused, but names are not in the files, so code cannot spot them.
 
 **Cost (estimated, not measured):** Sonnet 5.6 costs $2 per million tokens sent and $10 per million written (checked 2026-12-25).
-- Usual question: 2,400 sent and 800 to 2,300 written = $0.0048 + $0.008 to $0.023 = **about 1.3 to 2.8 US cents**.
-- Trial of 20 questions: **about $0.26 to $0.56**. The worst case our limits allow is about 13 cents a question.
+- Usual question: 2,900 sent and 800 to 2,300 written = $0.0058 + $0.008 to $0.023 = **about 1.4 to 2.9 US cents**.
+- Trial of 20 questions: **about $0.28 to $0.58**. The worst case our limits allow is about 13 cents a question.
 
 **To try the real AI later (I do these steps myself):**
 1. Anthropic's terms for individuals say the account holder must be 18 or older. If I am not, an adult has to own the account and decide.

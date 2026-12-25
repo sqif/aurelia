@@ -386,7 +386,7 @@ def cafe_with_a_finding():
 def test_a_suggestion_comes_from_a_finding_and_needs_approval():
     business = cafe_with_a_finding()
     finding, = business.results()[0].findings
-    ai = StandIn([choose("findings", check=1)], "Tea kept only 40.0% of its net sales as gross profit.")
+    ai = StandIn([choose("findings", check=1)], "Tea sells well but earns little.")
     answer = ask(ai, business)
     assert answer.status == "answered"
     suggestion, = answer.suggestions
@@ -514,3 +514,51 @@ def test_a_blocked_answer_still_shows_the_missing_data_warnings():
     business = analyst.load_business(sales, costs, others)
     answer = ask(StandIn([choose("total", "net_sales")], "Net sales were AED 9,999."), business)
     assert answer.status == "blocked" and any("customers.csv" in note for note in answer.notes)
+
+
+# ---- Dates in the question, and the dates used ----
+
+def refused_before_the_ai(question):
+    ai = StandIn([choose("total", "net_sales")], "Net sales were AED 3,040.00.")
+    return refused(ask(ai, question=question), "1 Mar 2026 to 30 Apr 2026") and ai.sent == []
+
+
+@pytest.mark.parametrize("question", [
+    "What was our 2025 profit?", "How did 2025 go?", "Q1 2025 profit?", "profit for 12/2025", "Sales on 31/12/2025?",
+    "2025-12 profit", "Profit in Q3?", "Q1 2026 profit?", "FY25 profit?", "What was profit last year?"])
+def test_other_ways_of_writing_a_date_outside_the_data_are_refused(question):
+    assert refused_before_the_ai(question)
+
+
+@pytest.mark.parametrize("question", [
+    "Net sales in 2026?", "2026 sales so far?", "Sales for 04/2026?", "Sales on 05/03/2026?", "Did we sell 2025 items?",
+    "Did net sales pass AED 2,025?", "Which 3 products sell best?"])
+def test_a_question_about_dates_in_the_data_is_not_refused(question):
+    assert ask(StandIn([choose("total", "net_sales")], "Net sales were AED 3,040.00."), question=question).status == "answered"
+
+
+@pytest.mark.parametrize("question", ["What was profit last Christmas?", "How was Ramadan?", "Sales last month?",
+                                      "How did we do in summer?", "What did we sell yesterday?"])
+def test_an_unclear_time_is_refused_when_the_ai_just_uses_all_dates(question):
+    whole = StandIn([choose("total", "net_sales")], "Net sales were AED 3,040.00.")
+    assert refused(ask(whole, question=question), "name the dates")
+    spelled_out = StandIn([choose("total", "net_sales", start="2026-03-01", end="2026-04-30")], "Net sales were AED 3,040.")
+    assert refused(ask(spelled_out, question=question), "name the dates")
+    april = StandIn([choose("total", "net_sales", start="2026-04-01", end="2026-04-30")], "Net sales were AED 1,800.")
+    assert ask(april, question=question).status == "answered"
+
+
+def test_a_product_named_after_a_season_is_not_a_time():
+    business = renamed("Summer Tea")
+    assert ask(StandIn([choose("total", "net_sales", products=["Summer Tea"])], "Summer Tea had net sales of AED 1,220."),
+               business, "How much Summer Tea did we sell?").status == "answered"
+
+
+def test_the_dates_used_come_first_in_the_answer():
+    april = choose("total", "net_sales", start="2026-04-01", end="2026-04-30")
+    shown = ask(StandIn([april], "Net sales were AED 1,800."))
+    assert shown.text == "Dates used: Apr 2026.\nNet sales were AED 1,800."
+    whole = ask(StandIn([choose("total", "net_sales")], "Net sales were AED 3,040."))
+    assert whole.text.startswith("Dates used: 1 Mar 2026 to 30 Apr 2026 (all the dates in your files).\n")
+    blocked = ask(StandIn([april], "Net sales were AED 9."))
+    assert blocked.status == "blocked" and blocked.text.startswith("Dates used: Apr 2026.\n")

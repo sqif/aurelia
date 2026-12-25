@@ -10,7 +10,7 @@ JUNE = {"calculation": "total", "measures": ["gross_profit", "operating_profit"]
         "end": "2026-06-30", "compare_start": "", "compare_end": "", "products": [], "check": 0}
 QUESTIONS = [  # the question, and what the stand-in writes
     ("Did we make a profit in June 2026?",
-     "Yes. In June 2026, gross profit was AED 102,310.94 and operating profit was AED 10,165.70."),
+     "In June 2026, gross profit was AED 102,310.94 and operating profit was AED 10,165.70."),
     ("What was our profit in December 2026?", "Profit was AED 12,000."),
     ("How good was June 2026?", "In June 2026, gross profit was AED 99,000.00."),
 ]
