@@ -25,3 +25,48 @@ Checks that showed no finding:
 | 4 Spending per receipt falling while receipts are steady | "Checked, nothing found" |
 | 8 High waste, or stock that does not add up | "Checked, nothing found (2 under AED 500 a month not shown)": coffee beans missing (about AED 481 a month) and milk thrown away (about AED 395 a month) |
 | 9 Regular customers coming back less | "Checked, nothing found" |
+
+## 2. The marks
+
+Marked on 2026-12-25 against `fake_data_maker/ANSWERS.md`, before changing any rule or code. **These marks are
+final.** If a rule changes later, the new result goes in its own section and this table stays as it is.
+
+### Score: 5 of 11 hidden problems found, 1 partly found, 5 missed
+
+"Missed" means the owner would not learn about it from the Findings screen. A calculation behind the scenes does
+not count.
+
+| Hidden problem | Mark | Why |
+|---|---|---|
+| H3 Customers add food less often from September, so receipts shrink | **Missed** | Spending per receipt fell from AED 31.90 (April to June) to 27.26 (October and November), 15% less. Check 4 reports this only while receipts are steady, and it compared autumn with quiet summer and with Ramadan. Receipts were about 175 a day in both spring and autumn, but it never compared those two |
+| H8 Milk thrown away jumps from about 2% to about 18% from 1 August | **Missed** | The app worked it out (AED 395 a month) but hid it, because it is under the AED 500 line. The owner sees only "2 under AED 500 a month not shown", without the word milk |
+| H9 Coffee beans go missing from June | **Missed** | The same: AED 481 a month, AED 19 under the line. A warning does say that 68 stock rows do not add up, but not which item, when or how much |
+| H10 75 loyal customers slowly stop coming from September | **Missed** | Their visits fell from about 845 a month (April to June) to 107 in November. Check 9 adds all regulars together, and other members came more often, so the total hid it |
+| H11 From July, about 45% of receipts after 20:00 are charged 25% less than the menu price | **Missed** | None of the nine checks looks at prices charged. It gives away about AED 770 to 940 of net sales a month. The plan expected this could be missed |
+| H4 Profit is lower in October and November than in April to June | **Partly found** | Right problem, wrong size and dates. The app said "Gross profit is falling", 5.1%, about AED 4,961 a month, low certainty, by comparing January to March with September to November. The planted fall is 17% (AED 3,505 to 2,894 on an average day). January to March contains Ramadan, which made "before" look low, and September was still good |
+| H1 Spanish Latte sells most but earns little | Found | Margin 35.6% (planted: about 36%) |
+| H2 Croissant cost rose twice, price did not | Found | From AED 4.10 to 7.30, since 1 May. The sentence gives the first and latest cost, not the step to 5.60 in between |
+| H5 Tuesdays are much weaker | Found | 35% below other working days (planted: 35%), 13 of 13 weeks |
+| H6 A regular extra cost on Thursdays | Found | "Urgent supply top-up", about AED 650 each Thursday (planted: about 640) |
+| H7 Too many staff on Monday to Thursday afternoons, from 23 March | Found | Right days and hours, except Wednesday 18:00 to 19:00. Those four days come to AED 6,420 a month (the planted extra shifts cost about 6,605). It does not say when it began |
+
+### Reported, but not planted
+
+| Reported | Judgement |
+|---|---|
+| Butter Croissant sells well but earns little (AED 554 a month) | **Real, but not new.** It follows from H2: the higher cost pushed the margin under 50%. It is part of the same money as finding 5, and the screen says not to add findings up |
+| Friday 14:00 to 16:00, one line inside the staffing finding (AED 606 of the 7,026) | **Mostly a false alarm.** Eight people really are on shift from 14:00 to 15:00, but that is the handover between morning and evening shifts, and Friday was planned as a justified busy day. The finding does say that overlap and other work are possible explanations |
+
+### Harmless look-alikes: 12 planted, none reported as its own problem
+
+Ramadan, summer, bills on the 1st, one-off repairs, summer electricity, slow-selling orange juice, normal croissant
+waste, the November sign-up offer, one catering order, closed days and refunds were all correctly left alone. Two
+notes: busy-day staffing was touched by the Friday line above, and Ramadan distorted the size of the profit fall (H4).
+
+### What this says about AURELIA
+
+- What it shows is trustworthy here: 6 of the 7 findings are planted problems and the seventh follows from one.
+- **It misses a lot.** Five of eleven is a real weakness, and an owner should not read "nothing found" as "nothing
+  wrong".
+- Two misses are blind spots that the screen itself mentions under "What these checks cannot see" (H3 and H10).
+  Two are hidden by the AED 500 line (H8 and H9). One has no check at all (H11).
