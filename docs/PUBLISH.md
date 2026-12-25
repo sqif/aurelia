@@ -1,6 +1,6 @@
 # Publishing AURELIA
 
-**Not done yet.** Nothing has left this computer.
+**Code published** on 2026-12-25 to https://github.com/sqif/aurelia. **The live app is not set up yet** (steps 5 to 8 below).
 
 **New words:** a **repository** (repo) is a project folder that Git keeps versions of. To **push** is to copy it to
 GitHub. To **deploy** is to put the app on a server so people can open it.

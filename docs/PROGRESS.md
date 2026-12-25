@@ -227,7 +227,7 @@ Claude's choices:
 - Claude's choices: a "Start here" box on the biggest problem, a link to Findings on **Your data**, striped operating profit, "Where the money went" drawn sideways, and "Deploy" hidden.
 - A rise of 100% or more is written as "3.8 times as much". No figure, rule or ranking changed.
 - The date question now has a warning at the top of **Your data** and next to the question, and its file's box opens.
-- Git still uses a placeholder name and email, and `LICENSE` says "AURELIA developer". Both are set when publishing.
+- My choices when publishing: public repository `sqif/aurelia`, and the name `sqif` with GitHub's private no-reply address. Older commits keep the placeholder name.
 
 ## Rules for every session
 - Do not open `fake_data_maker/` in steps 3 to 8. It is for step 9.
