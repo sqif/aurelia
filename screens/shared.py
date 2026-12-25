@@ -27,11 +27,20 @@ def sample_results():
     return sample.load_sample(), sample.load_others()
 
 
-def choose_data(needs_costs):
-    """The sales to show, with the labels and warnings that go with them. Stops if there are none.
+@dataclass
+class Files:
+    """The checked files a screen should use, before anything is calculated."""
 
-    The public copy only ever shows the fake café.
-    """
+    sales: object  # check results, None when not given
+    costs: object
+    others: dict
+    use_own: bool
+    fake: bool
+    vat: float
+
+
+def chosen_files():
+    """The fake café, or the owner's files. The public copy only ever shows the fake café."""
     use_own = settings.uploads_allowed() and st.session_state.get("use_own", False)
     if use_own:
         own = st.session_state.get("own", {})
@@ -41,9 +50,17 @@ def choose_data(needs_costs):
         (sales, costs), others = sample_results()
 
     fake = not use_own or bool(sales and sales.can_continue and sample.looks_fake(sales.clean))
+    vat = calculate.DEFAULT_VAT_PERCENT if fake else settings.vat_percent()
+    return Files(sales, costs, others, use_own, fake, vat)
+
+
+def choose_data(needs_costs):
+    """The sales to show, with the labels and warnings that go with them. Stops if there are none."""
+    files = chosen_files()
+    sales, costs, others = files.sales, files.costs, files.others
+    use_own, fake, vat = files.use_own, files.fake, files.vat
     if fake:
         st.warning(sample.FAKE_LABEL)
-    vat = calculate.DEFAULT_VAT_PERCENT if fake else settings.vat_percent()
 
     has_sales = bool(sales and sales.can_continue)
     has_costs = bool(costs and costs.can_continue)

@@ -9,4 +9,5 @@ st.navigation([
     st.Page("screens/overview.py", title="Overview"),
     st.Page("screens/findings.py", title="Findings"),
     st.Page("screens/decisions.py", title="Decisions"),
+    st.Page("screens/ask.py", title="Ask AURELIA"),
 ]).run()

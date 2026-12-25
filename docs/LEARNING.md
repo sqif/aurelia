@@ -111,3 +111,18 @@ Code refuses, not the AI. For example, if the staff shifts file is missing, a qu
 
 **3. What can your check not catch?**
 My first version had a list of banned words, and "Rent hurt profit" got through because nobody had banned "hurt". Now the AI may only use words from a short allowed list. Hints still get through, such as "With wages up 3.4%, net sales fell 19.7%". It also blocks some good answers. So the app always shows our own figures, dates and files next to the answer.
+
+## Step 8: the chat screen
+
+**Run it:** `.venv\Scripts\python -m streamlit run app.py`, then open **Ask AURELIA**. With the AI off you see five example questions on the fake café.
+
+**New words:** a **rerun** is Streamlit running a screen's code again from the top, which it does after almost every click. **Session state** is the app's short memory between reruns. **Markdown** and **HTML** are ways of adding formatting to text with symbols or tags.
+
+**1. Streamlit reruns the whole screen on every click. How do you avoid paying for the same question again?**
+The question box gives the question only once, on the run where I press Enter. The answer is saved in session state, and reruns only show what is saved. If I type the same question again, I get the saved answer. Only a failed one is sent again.
+
+**2. Were the example answers written by an AI?**
+No. We wrote the words, and the screen says so. They go through the same code a real answer would, so the figures, the refusal and the check are real. One has a wrong figure on purpose, to show the check blocking it.
+
+**3. Why are answers and product names shown as plain text?**
+Names come from uploaded files. A file could hold something that the screen would turn into formatting or a link. Plain text shows exactly what is there and nothing more.

@@ -1,7 +1,7 @@
 # Progress
 
-**Now:** step 7 is built and tested (2026-12-25), with a stand-in AI only. **No real AI has been tried yet.**
-**Next:** step 8 (chat screen), on **Sonnet 5.6, Medium**.
+**Now:** step 8 is built (2026-12-25): the "Ask AURELIA" screen. **No real AI has been tried yet.**
+**Next:** step 9 (final review), on **Opus 5.6, High**.
 
 **Not done:** my own hand calculation. Claude worked the example out by hand instead, before running it. To check it myself, see the table at the top of `tests/test_hand_example.py`.
 
@@ -16,6 +16,7 @@
 | 5 Findings | Checks 1 to 5, ranked, each with its evidence. Findings and Decisions screens. Approve and Reject only write to the log. 120 tests pass | 2026-12-25 |
 | 6 Other files | All six files load. Operating profit. Checks 6 to 9. 147 tests pass | 2026-12-25 |
 | 7 AI rules | The analyst picks from a fixed list, code calculates and checks the answer, and it refuses when data is missing. Off by default. No chat screen, no paid call. 508 tests pass | 2026-12-25 |
+| 8 Chat screen | "Ask AURELIA": five examples written by us while the AI is off, a question box when it is on. Tried with a stand-in only | 2026-12-25 |
 
 ## The fake café (my choices)
 - **Creekside Coffee**, Dubai. Open 07:00 to 22:00 every day.
@@ -28,6 +29,8 @@
 | `app.py`, `screens/your_data.py` | The app and its first screen |
 | `screens/overview.py` | Key figures, charts and filters |
 | `screens/findings.py`, `screens/decisions.py` | Ranked problems with Approve and Reject, and the log of decisions |
+| `screens/ask.py` | The Ask AURELIA screen. No maths |
+| `aurelia/examples.py` | The five example questions and the words we wrote for them |
 | `screens/shared.py` | Chooses the data for a screen, and where decisions are kept |
 | `aurelia/findings.py` | Checks 1 to 9, the rules and the ranking |
 | `aurelia/decisions.py` | Adds lines to `decisions.csv` (laptop only, ignored by Git) |
@@ -42,17 +45,20 @@
 | `aurelia/answer_check.py` | The code check on every answer the AI writes |
 | `aurelia/claude_api.py` | The connection to the real AI. Used only when switched on |
 | `show_analyst.py` | Free demo: one answered, one refused and one blocked question |
-| `tests/` | 508 tests |
+| `tests/` | Includes `test_ask.py` for the chat screen |
 
-**For step 8 (chat screen):**
-- `business = analyst.load_business(sales, costs, others, vat_percent)` takes the checked files. Keep it in the session: the first question about findings takes several seconds.
-- `ai = claude_api.connect(key)` when `settings.ai_key()` gives a key, otherwise `ai = None`. `connect` raises `AIError` if the library is missing. **The public site must never have a key:** it shows recorded answers only.
-- `answer = analyst.ask(question, business, ai)`. Show `text`, then always `facts`, `evidence` and `notes`. Show `reasons` under `analyst.REASONS_TITLE`, and `suggestions` with a link to the Findings screen. Never show `problems` (the log of why an answer was blocked).
-- `text` starts with a line "Dates used: ...". Keep it easy to see.
-- Four results: `answered`, `refused`, `blocked` (the AI's words failed the check, so only our figures are shown) and `failed` (no connection).
-- Show text as plain text, not Markdown or HTML, because product names come from files.
-- Say before the first question what is sent to Anthropic. A real owner must agree first.
-- Recorded answers must be real AI answers on the fake café, labelled as recorded. That needs a live trial. Without one, label them as stand-in answers.
+**The chat screen (step 8)**
+My choices (2026-12-25): one answer at a time with the question buttons on top, and five examples.
+
+| Rule | How |
+|---|---|
+| AI off (the default, and always on the public site) | Examples on the fake café, labelled "written by us, not by an AI". No question box. Hidden when my own files are chosen |
+| AI on | Needs `allow_uploads`, `ai_analyst` and a key in `local_settings.toml`. A question box appears after ticking the agreement |
+| No paying twice | A question is sent once. Asking it again shows the saved answer. Only a failed one is sent again |
+| New files | Old answers are not shown and the agreement is asked again |
+| Real answers later | Paste the AI's two replies into `examples.py` and change `LABEL` |
+
+Saved answers are forgotten when the browser page is reloaded. A long list of findings makes a long page.
 
 **To add a check:** add it as a function in `findings.py`, add its name to `NAMES`, and add it to the list in `run_checks`. Put its AED formula in `calculate.py`. A check must return a `CheckResult`, and a `Finding` is refused unless all seven parts are there. `not_checked` needs a reason. Screens get data from `shared.choose_data`.
 
@@ -137,7 +143,10 @@ That is why our figures, dates and files are always shown beside the answer, and
 1. Anthropic's terms for individuals say the account holder must be 18 or older. If I am not, an adult has to own the account and decide.
 2. On platform.claude.com, buy $5 of credit and leave auto-reload off. Set the monthly limit to $5 at `platform.claude.com/spending/spend-limits`.
 3. Run `.venv\Scripts\python -m pip install -r requirements-ai.txt`.
-4. Make a key at `platform.claude.com/keys/api-keys`. In `local_settings.toml` (ignored by Git) add `ai_analyst = true` and `anthropic_key = "..."`. Never paste the key into a chat.
+4. Make a key at `platform.claude.com/keys/api-keys`. In `local_settings.toml` (ignored by Git, and it needs `allow_uploads = true`) add `ai_analyst = true` and `anthropic_key = "..."`. Never paste the key into a chat.
+
+## Notes for step 9
+- If a question names valid dates (such as 'Profit in Q2 2026?') and the AI picks other dates, such as the whole year, the answer is still shown. Code could compare the two and refuse. A forecast question such as 'How will we do next month?' also depends on the AI to refuse it.
 
 ## Rules set in step 6 (fixed before checks 6 to 9 were run on the fake café)
 My choices (2026-12-25):
