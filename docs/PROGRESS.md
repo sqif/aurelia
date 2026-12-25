@@ -1,7 +1,9 @@
 # Progress
 
-**Now:** step 8 is built (2026-12-25): the "Ask AURELIA" screen. **No real AI has been tried yet.**
-**Next:** step 9 (final review), on **Opus 5.6, High**.
+**Now:** step 9 (final review) is done (2026-12-25). Fair scores: **5 of 11** on the café, **3 of 7** on the flower shop. **No real AI has been tried yet.**
+**Next:** step 10 (looks and publishing). Nothing is published without my yes.
+
+**Only I can do:** run the newcomer test and practise the demo (`DEMO.md`), and try a real AI if I want to pay for it.
 
 **Not done:** my own hand calculation. Claude worked the example out by hand instead, before running it. To check it myself, see the table at the top of `tests/test_hand_example.py`.
 
@@ -17,6 +19,7 @@
 | 6 Other files | All six files load. Operating profit. Checks 6 to 9. 147 tests pass | 2026-12-25 |
 | 7 AI rules | The analyst picks from a fixed list, code calculates and checks the answer, and it refuses when data is missing. Off by default. No chat screen, no paid call. 508 tests pass | 2026-12-25 |
 | 8 Chat screen | "Ask AURELIA": five examples written by us while the AI is off, a question box when it is on. Tried with a stand-in only | 2026-12-25 |
+| 9 Final review | Results marked in `RESULTS.md` before any change. Every figure matched by a second program. Flower shop made, uploaded and marked. Two rules changed, bugs fixed, demo script written. 606 tests pass | 2026-12-25 |
 
 ## The fake café (my choices)
 - **Creekside Coffee**, Dubai. Open 07:00 to 22:00 every day.
@@ -35,7 +38,7 @@
 | `aurelia/findings.py` | Checks 1 to 9, the rules and the ranking |
 | `aurelia/decisions.py` | Adds lines to `decisions.csv` (laptop only, ignored by Git) |
 | `aurelia/overview.py`, `aurelia/charts.py` | Filtering and formatting, and the Plotly charts. No maths |
-| `aurelia/sample.py` | Loads the fake café and recognises copies of it |
+| `aurelia/sample.py` | Loads the fake café and recognises copies of both fake businesses |
 | `aurelia/load.py` | Reads a CSV and matches column names |
 | `aurelia/checks.py` | Missing-data checks. one function per file (`CHECKS`) returns the clean table, rows set aside and messages |
 | `aurelia/settings.py` | Uploads are off unless `local_settings.toml` says on. Also holds the VAT rate (5% unless changed) |
@@ -45,6 +48,10 @@
 | `aurelia/answer_check.py` | The code check on every answer the AI writes |
 | `aurelia/claude_api.py` | The connection to the real AI. Used only when switched on |
 | `show_analyst.py` | Free demo: one answered, one refused and one blocked question |
+| `aurelia/question_rules.py` | Refuses questions about the future, and answers for the wrong dates |
+| `independent_check.py` | Works the café's figures out again without the app's code |
+| `second_business/` | The fake flower shop's six messy files |
+| `docs/RESULTS.md`, `docs/DEMO.md` | The marks, and the demo script with the newcomer test |
 | `tests/` | Includes `test_ask.py` for the chat screen |
 
 **The chat screen (step 8)**
@@ -70,7 +77,7 @@ Saved answers are forgotten when the browser page is reloaded. A long list of fi
 - Findings: one short card per problem, details open on click, and a table of what was checked at the bottom.
 
 ## Rules set in step 5
-My choices (2026-12-25): **low margin is below 50%**, and a problem must involve **at least AED 500 a month** to be shown. Smaller ones are counted, not hidden silently.
+My choices (2026-12-25): **low margin is below 50%**, and a problem must involve **at least AED 500 a month** to be shown. Smaller ones are named in one line since step 9.
 
 Claude's choices, fixed in commit 5af7b98 **before** the checks were run on the fake café:
 
@@ -79,7 +86,7 @@ Claude's choices, fixed in commit 5af7b98 **before** the checks were run on the 
 | "Now" | The latest 3 whole months | Old problems that are fixed should not be shown. Part months are left out |
 | Popular (check 1) | At or above the middle product, by items or by net sales | Half the menu, whatever its size |
 | Falling (checks 2, 4) | 5% or more, against the 3 months before, then against the first 3 months | Smaller changes are ordinary ups and downs. Two starting points catch sudden and slow falls |
-| Steady receipts (check 4) | Moved less than 10% | |
+| Steady receipts (check 4) | Moved less than 10% | A rise counts too since step 9 |
 | Cost rise (check 3) | 5% or more, counting only the part a price rise did not cover | |
 | Weak day (check 5) | 15% or more below similar days, in at least 65% of weeks | Monday to Friday are compared with each other, Saturday with Sunday |
 | Weak hours (check 5) | 30% or more below the same hours on similar days | One hour jumps around more than a day |
@@ -145,8 +152,22 @@ That is why our figures, dates and files are always shown beside the answer, and
 3. Run `.venv\Scripts\python -m pip install -r requirements-ai.txt`.
 4. Make a key at `platform.claude.com/keys/api-keys`. In `local_settings.toml` (ignored by Git, and it needs `allow_uploads = true`) add `ai_analyst = true` and `anthropic_key = "..."`. Never paste the key into a chat.
 
-## Notes for step 9
-- If a question names valid dates (such as 'Profit in Q2 2026?') and the AI picks other dates, such as the whole year, the answer is still shown. Code could compare the two and refuse. A forecast question such as 'How will we do next month?' also depends on the AI to refuse it.
+## Rules set in step 9
+All made after the hidden answers were opened. The first scores in `RESULTS.md` never change.
+
+My choices (2026-12-25):
+- **Check 4** reports smaller receipts when visits are steady **or rising**. Known price: a cheap new product that brings more visitors looks like a problem.
+- **Check 9** stays as it is, so it still misses regulars who leave one by one while new ones join.
+- **AED 500** stays the line for a card. Smaller problems are named in one line in "What AURELIA checked".
+- The second fake business is a flower shop.
+
+Claude's choices:
+- **Questions about the future** ("How will we do next month?", "What if I raise prices?") are refused in code before anything is sent (`question_rules.py`).
+- **Dates must match.** If a question names dates and the AI picks others, there is no answer. Month by month tables may show extra months. 12 test questions (24 tests) were written before the code and all passed on their first run.
+- A thousands comma (2,400.00) is read as a number, unless the same column also uses commas for decimals (10,50).
+- Product codes in small letters are read as capitals.
+- Expenses called "purchases", "wholesale" or "cost of goods" are set aside with a warning, because item cost has them already. Equipment purchases are kept.
+- A weekday that never has sales is called a weekly closing day, and other closed days are listed apart.
 
 ## Rules set in step 6 (fixed before checks 6 to 9 were run on the fake café)
 My choices (2026-12-25):
@@ -202,6 +223,7 @@ Claude's choices:
 
 ## Before publishing (step 10)
 - Git uses a placeholder name and email. Set your own before the project goes to GitHub.
+- Looks to improve (noted in step 9, not fixed): "Which comes first in these dates?" is easy to miss when a file is far down the page, and a large rise reads oddly ("16874% more").
 
 ## Rules for every session
 - Do not open `fake_data_maker/` in steps 3 to 8. It is for step 9.

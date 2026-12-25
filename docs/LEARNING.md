@@ -83,7 +83,7 @@ By the gross profit involved each month, lowered when we are less sure: high cou
 ## Step 6: The other four files
 
 **How to run it:** in the project folder, `.venv\Scripts\python -m streamlit run app.py --server.address localhost`, then open http://localhost:8501. Press Ctrl+C to stop.
-**What you should see:** six files listed on **Your data**; an operating profit of AED 69,443.10 and a "Where the money went" chart on **Overview**; seven ranked problems on **Findings**.
+**What you should see:** six files listed on **Your data**; an operating profit of AED 69,443.10 and a "Where the money went" chart on **Overview**; eight ranked problems on **Findings** (seven before step 9).
 
 **New words:** **operating profit** is what is left after item costs, expenses, wages and wasted stock. A **rota** is the plan of who works when. A **gap** is a stretch of time where a file has no information.
 
@@ -126,3 +126,22 @@ No. We wrote the words, and the screen says so. They go through the same code a 
 
 **3. Why are answers and product names shown as plain text?**
 Names come from uploaded files. A file could hold something that the screen would turn into formatting or a link. Plain text shows exactly what is there and nothing more.
+
+## Step 9: The final review
+
+**How to run it:**
+- `.venv\Scripts\python independent_check.py` works the café's figures out a second way.
+- `.venv\Scripts\python -m streamlit run app.py --server.address localhost`, then open **Findings**.
+
+**What you should see:** the first command prints an operating profit of 69,443.10, the same as **Overview**. Findings shows eight ranked problems. Number 1 is "Customers spend less per visit". At the bottom, check 8 names coffee beans and milk as smaller problems.
+
+**New words:** a **false alarm** is a problem that is reported but is not real. A **miss** is a real problem that is not reported. A **held-out test** is a test written before the code and first run after it, so the code cannot be shaped to pass it.
+
+**1. How good is AURELIA at finding problems?**
+On the fake café it found 5 of 11 hidden problems, found 1 partly and missed 5. On a second fake business it found 3 of 7, and its top finding was a false alarm. I improved it afterwards, but I do not count that as a score, because by then I had seen the answers.
+
+**2. Why did you save the marks before fixing anything?**
+If you see the answers and then change the rules, a good score proves nothing. It is like marking your own exam after reading the answer sheet. So the marks were saved in Git first, and later results are in their own section with a label.
+
+**3. You allowed one more kind of problem. What did it cost?**
+Check 4 now finds smaller receipts even when more people visit. That found a real problem in the café. In the flower shop it raised a false alarm: a cheap new posy brought more visitors, so the average receipt fell while total sales rose. Catching more problems often means more false alarms. The finding now shows total sales too, so the owner can judge.

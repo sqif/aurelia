@@ -183,7 +183,7 @@ Each check is ordinary code with a fixed rule. The AI does not find problems.
 | 1 | Popular products that earn little profit | sales, costs | 5 |
 | 2 | Profit falling over time | sales, costs | 5 |
 | 3 | Item cost rising while the price stays the same | sales, costs | 5 |
-| 4 | Spending per receipt falling while the number of receipts is steady | sales | 5 |
+| 4 | Spending per receipt falling while the number of receipts is steady (or rising, since step 9) | sales | 5 |
 | 5 | Unusually weak days or hours | sales | 5 |
 | 6 | Days with regularly higher expenses | expenses | 6 |
 | 7 | More staff hours than the sales at that time need | shifts, sales | 6 |
@@ -287,7 +287,7 @@ At the end of each step we save a version in Git and update `PROGRESS.md` and `L
 - At least one hidden problem will be of a kind **not** in that list. AURELIA may miss it, and that is a real result.
 - Some harmless patterns will look like problems, to catch false alarms.
 - **Nobody opens `fake_data_maker/` in steps 3 to 8.** It is opened in step 9 to mark the results.
-- The second fake business is made in step 9, after the checks are finished. Its result is reported as it comes out, before any fixes.
+- The second fake business is made in step 9, after the checks are finished. Its result is reported as it comes out, before any fixes. See `RESULTS.md`.
 
 ## 14. Not included
 

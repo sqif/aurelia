@@ -116,3 +116,65 @@ the 8% limit, which was chosen for a café.
 | "Not checked: needs customers.csv", then the check ran when the file came | The screens did not say FAKE DATA for this shop |
 
 The three totals it did show (net sales, item cost, gross profit) match a separate calculation to the last fils.
+
+## 4. After the changes: MADE AFTER SEEING THE ANSWERS
+
+**These are not test scores.** The rules below were changed on 2026-12-25 with the answers open, so of course they do
+better on the same data. The fair scores are still **5 of 11** (café) and **3 of 7** (flower shop).
+
+What changed:
+
+| Change | Who decided |
+|---|---|
+| Check 4 now reports smaller receipts when visits are steady **or rising** (before: only steady) | Owner |
+| Problems under AED 500 a month are named in the "What AURELIA checked" table. They still get no card | Owner |
+| Check 9 (regular customers) stays as it was, so H10 is still missed | Owner |
+| "2,400.00" is read as 2400, and fl03 as FL03. A note says so | Bug fix |
+| "Flower purchases" are not counted as an expense, because item cost already has them. A warning says so | Bug fix |
+| A weekly closing day and unusual closed days are listed apart | Bug fix |
+| The flower shop is labelled FAKE DATA too | Bug fix |
+
+### Café, after: 6 found, 3 partly, 2 missed
+
+| Problem | Before | After |
+|---|---|---|
+| H3 Smaller receipts | Missed | Found, and now number 1: 10.4% less, about AED 10,648 a month. The true fall is about 15%, because September was still good |
+| H8 Milk thrown away | Missed | Partly: named with AED 395, but with no dates or evidence |
+| H9 Coffee beans missing | Missed | Partly: named with AED 481, but with no dates or evidence |
+| H4 Lower profit | Partly | Partly, no change |
+| H10 Regulars leaving, H11 discounts after 20:00 | Missed | **Still missed** |
+
+### Flower shop, after: still 3 found, 3 partly, 1 missed, and still a false alarm on top
+
+- Fixed: the false "Mondays cost more" (AED 28,734) is gone. Net sales, item cost and gross profit are now AED 997,926.67,
+  439,877.60 and 520,596.69, the same as a separate calculation.
+- **New false alarm at number 1:** "Customers spend less per visit", about AED 11,124 a month, high certainty. The shop
+  began selling a small AED 15 posy, which brought **more** visitors. Total sales rose from AED 1,991 to 2,621 a day.
+  This is the price of the check 4 change. The finding now shows total sales as well, so the owner can see it.
+- New, and mostly a false alarm: "Mondays are unusually weak" (AED 1,217). Large wedding orders fell on other days.
+
+## 5. Are the figures and the five rules right?
+
+**Figures.** `independent_check.py` works the café out again without using AURELIA's code. All 10 main figures, the money
+in all 8 findings and the 2 small stock amounts match to the fils. `tests/test_independent.py` checks this every time.
+
+| Rule | Holds? | How it was checked |
+|---|---|---|
+| 1 Recommendations need data | Yes | The code refuses to create a finding without evidence, dates, files and a formula |
+| 2 "Together" is not "because" | Yes | No screen claims a cause. Every finding says "Possible reasons, not proven" and lists other explanations |
+| 3 Code does the maths | Yes | Every formula is in `calculate.py` or the checks. The AI only picks from a list, and wrong numbers are blocked |
+| 4 Missing data comes first | Yes, after fixes | Warnings stand above the results. The flower shop showed three weak spots (commas, purchases, closed days), now fixed |
+| 5 The owner decides | Yes | Approve was clicked in a temporary copy. Of 78 files none changed, and one line was added to `decisions.csv` |
+
+Also checked: the app never reads an answer file, and nothing is sent anywhere while the AI is off.
+
+### Known limits, not fixed
+
+- No check for discounts, for refunds of one product, or for members leaving one by one.
+- "Now" is compared with the three months before, so a season can hide a problem or invent one.
+- When rows are set aside, the warning counts the rows but does not say how much money is left out.
+- The limits (50% margin, 8% waste, 2 people) suit a café. Another kind of business may need others.
+- The Overview uses the code (FL11) when a product has no name in the cost file.
+- The date check on questions cannot see times without a date, such as "last month" with a wrong month picked. Every
+  answer starts with "Dates used:" for that reason.
+- **Not tested at all:** a real AI, real business data, or a real person using the app.
