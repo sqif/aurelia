@@ -365,7 +365,7 @@ def rising_cost(data):
             key=f"rising_cost:{product}",
             title=(f"{name} costs more to make, but its price "
                    + ("stayed the same" if same_price else "did not keep up")),
-            saw=(f"The cost of one {name} rose from {_aed2(first)} to {_aed2(latest)} ({rise:.0f}% more), "
+            saw=(f"The cost of one {name} rose from {_aed2(first)} to {_aed2(latest)} ({how_much_more(rise)}), "
                  f"while {price_text}. The cost has been higher since {_day(since)}."),
             evidence=Evidence(
                 table, Bars(("Cost before", "Cost now", "Price before", "Price now"),
@@ -587,7 +587,7 @@ def dear_days(data):
                 key=f"dear_day:{day}",
                 title=f"{DAYS[day]}s cost more in daily expenses",
                 saw=(f"From {_period(data.recent)}, daily expenses averaged {_aed(gap.weak)} on {DAYS[day]}s and "
-                     f"{_aed(gap.usual)} on the other days from {who}, {gap.pct:.0f}% more. The biggest part of "
+                     f"{_aed(gap.usual)} on the other days from {who}, {how_much_more(gap.pct)}. The biggest part of "
                      f"the difference is in \"{biggest}\"."),
                 evidence=Evidence(
                     table, Bars(tuple(DAYS[d] for d in shown), tuple(gap.average[d] for d in shown), (DAYS[day],),
@@ -1019,6 +1019,14 @@ def _shown_months(months, columns):
 def _month_bars(months, column, recent, axis):
     return Bars(tuple(m.strftime("%b %Y") for m in months.index), tuple(months[column]),
                 tuple(m.strftime("%b %Y") for m in recent), axis)
+
+
+def how_much_more(pct):
+    """"78% more", but from 100% up "3.8 times as much", because "16874% more" is hard to picture."""
+    if pct < 100:
+        return f"{pct:.0f}% more"
+    times = 1 + pct / 100
+    return (f"{times:,.0f}" if times >= 10 else f"{times:.1f}".removesuffix(".0")) + " times as much"
 
 
 def _period(months):

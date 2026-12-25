@@ -8,7 +8,7 @@ http://localhost:8501 and click every screen once. The first load can take a min
 | 0:00 | **Your data** | "AURELIA looks at a small business's files and shows where money may be leaking. This café is fake. It was made up, with problems hidden inside, so the app could be tested." |
 | 0:30 | Point at the table, then open **inventory.csv** | "It checks for missing data first. Here it says 68 stock rows do not add up. It never fills a gap by guessing." |
 | 1:00 | **Overview** | "Net sales are AED 1.66 million, and gross profit is 1.04 million. That sounds great. After rent, wages and waste, only about AED 69,000 is left." |
-| 1:45 | **Findings** | "These are ranked by money and by how sure the app is. Number 1: customers spend less per visit, about AED 10,600 a month, medium certainty." |
+| 1:45 | **Findings**, the box that says "Start here" | "These are ranked by money and by how sure the app is. Number 1: customers spend less per visit, about AED 10,600 a month, medium certainty." |
 | 2:15 | Open **Evidence, reasons and what to check** on number 1 | "Here are the chart, the files and the formula. It says 'possible reasons, not proven', because the data shows what happened together, not why." |
 | 3:00 | Type a short note, click **Approve**, open **Decisions** | "The owner decides. Approve only saves my decision. It changes nothing in the business." |
 | 3:30 | **Ask AURELIA**, then the question about December | "There is no December data, so it refuses instead of guessing." |

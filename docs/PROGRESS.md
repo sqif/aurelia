@@ -1,7 +1,7 @@
 # Progress
 
-**Now:** step 9 (final review) is done (2026-12-25). Fair scores: **5 of 11** on the café, **3 of 7** on the flower shop. **No real AI has been tried yet.**
-**Next:** step 10 (looks and publishing). Nothing is published without my yes.
+**Now:** step 10 (looks and publishing) is ready. **Nothing has been published.** Fair scores stay **5 of 11** on the café and **3 of 7** on the flower shop. **No real AI has been tried yet.**
+**Next:** publish, after my yes. The steps are in `PUBLISH.md`.
 
 **Only I can do:** run the newcomer test and practise the demo (`DEMO.md`), and try a real AI if I want to pay for it.
 
@@ -20,6 +20,7 @@
 | 7 AI rules | The analyst picks from a fixed list, code calculates and checks the answer, and it refuses when data is missing. Off by default. No chat screen, no paid call. 508 tests pass | 2026-12-25 |
 | 8 Chat screen | "Ask AURELIA": five examples written by us while the AI is off, a question box when it is on. Tried with a stand-in only | 2026-12-25 |
 | 9 Final review | Results marked in `RESULTS.md` before any change. Every figure matched by a second program. Flower shop made, uploaded and marked. Two rules changed, bugs fixed, demo script written. 606 tests pass | 2026-12-25 |
+| 10 Looks and public copy | My choice: warm café, sharper (A), and the MIT licence. Public copy tested from a fresh copy with two separate browsers. README with screenshots. 618 tests pass. Not published | 2026-12-25 |
 
 ## The fake café (my choices)
 - **Creekside Coffee**, Dubai. Open 07:00 to 22:00 every day.
@@ -221,9 +222,12 @@ Claude's choices:
 - Two different costs for one product on one date: both are set aside.
 - Dates in the future are set aside.
 
-## Before publishing (step 10)
-- Git uses a placeholder name and email. Set your own before the project goes to GitHub.
-- Looks to improve (noted in step 9, not fixed): "Which comes first in these dates?" is easy to miss when a file is far down the page, and a large rise reads oddly ("16874% more").
+## Looks and publishing (step 10)
+- My choices (2026-12-25): style **A** (warm café, stronger contrast) and the **MIT** licence.
+- Claude's choices: a "Start here" box on the biggest problem, a link to Findings on **Your data**, striped operating profit, "Where the money went" drawn sideways, and "Deploy" hidden.
+- A rise of 100% or more is written as "3.8 times as much". No figure, rule or ranking changed.
+- The date question now has a warning at the top of **Your data** and next to the question, and its file's box opens.
+- Git still uses a placeholder name and email, and `LICENSE` says "AURELIA developer". Both are set when publishing.
 
 ## Rules for every session
 - Do not open `fake_data_maker/` in steps 3 to 8. It is for step 9.

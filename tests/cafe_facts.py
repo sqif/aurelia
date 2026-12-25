@@ -33,7 +33,7 @@ FINDINGS = [Fact(subject, "", text) for subject, text in (
          "The other days from Monday to Friday brought in AED 4,897, so this is 35% lower. Days with no sales are left out."),
     ("", "Tuesdays are unusually weak: about AED 4,595 a month in gross profit. How sure: high."),
     ("", "Thursdays cost more in daily expenses. From Sep 2026 to Nov 2026, daily expenses averaged AED 884 on Thursdays "
-         "and AED 233 on the other days from Monday to Friday, 280% more. The biggest part of the difference is in "
+         "and AED 233 on the other days from Monday to Friday, 3.8 times as much. The biggest part of the difference is in "
          "\"Urgent supply top-up\"."),
     ("Butter Croissant", "Butter Croissant costs more to make, but its price stayed the same. The cost of one Butter "
      "Croissant rose from AED 4.10 to AED 7.30 (78% more), while its price stayed about the same (AED 13.25 without "

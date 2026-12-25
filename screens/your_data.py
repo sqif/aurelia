@@ -48,8 +48,12 @@ def handle_file(kind, data, key):
     mapping = match_columns(raw, kind, key)
     result = check(kind, raw, mapping)
     if result.needs_date_order:
-        order = st.radio("Which comes first in these dates?", ["Day", "Month"], index=None,
+        asked = st.empty()
+        order = st.radio("**Which comes first in these dates?**", ["Day", "Month"], index=None,
                          horizontal=True, key=f"{key}-order")
+        if not order:
+            asked.warning("**AURELIA needs your answer below** before it can use this file. "
+                          "03/04 could be 3 April or 4 March.", icon="👇")
         if order:
             result = check(kind, raw, mapping, day_first=order == "Day")
 
@@ -72,6 +76,8 @@ def has_problem(result):
 def status(result):
     if result is None:
         return "No file"
+    if result.needs_date_order:
+        return "Answer needed (dates)"
     if not result.can_continue:
         return "Stopped"
     warnings = sum(i.level == "Warning" for i in result.issues)
@@ -93,6 +99,7 @@ if settings.uploads_allowed():
 else:
     st.caption("Uploads are switched off on this copy. It shows the fake café only.")
 
+question = st.empty()  # filled in if a file's dates can be read two ways
 summary = st.empty()  # filled in once every file has been checked
 results = {}
 for kind, file_name in checks.FILE_NAMES.items():
@@ -102,7 +109,8 @@ for kind, file_name in checks.FILE_NAMES.items():
         sample_data = (SAMPLES / file_name).read_bytes()
         raw = read(sample_data)
         before = check(kind, raw, load.guess_mapping(raw.columns, kind))
-    with st.expander(file_name, expanded=has_problem(before)):
+    just_uploaded = use_own and st.session_state.get(f"upload-{kind}") is not None
+    with st.expander(file_name, expanded=has_problem(before) or just_uploaded):
         if not use_own:
             results[kind] = handle_file(kind, sample_data, f"{kind}-sample")
             continue
@@ -123,6 +131,12 @@ summary.table(pd.DataFrame(
 
 usable = {kind: r for kind, r in results.items() if r and r.can_continue}
 sales, costs = usable.get("sales"), usable.get("item_costs")
+asking = [checks.FILE_NAMES[kind] for kind, r in results.items() if r and r.needs_date_order]
+if asking:
+    question.warning(f"**One question for you about {', '.join(asking)}:** which comes first in its dates, "
+                     "the day or the month? Answer it inside that file's box below.", icon="👇")
+elif results.get("sales") and results["sales"].can_continue:
+    st.page_link("screens/findings.py", label="**See the biggest problems →**")
 fake = FAKE_LABEL if not use_own else fake_label(sales.clean) if sales else None
 if fake:
     label.warning(fake)

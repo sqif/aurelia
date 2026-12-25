@@ -2,13 +2,21 @@
 # do not send usage statistics to Streamlit
 gatherUsageStats = false
 
+[client]
+# hides the "Deploy" button, which visitors do not need
+toolbarMode = "minimal"
+
 [server]
 showEmailPrompt = false
 
 # Warm café colours
 [theme]
 base = "light"
-primaryColor = "#8B5A2B"
+primaryColor = "#7A4A1E"
 backgroundColor = "#FBF6EE"
 secondaryBackgroundColor = "#F1E7D8"
-textColor = "#3B2A1E"
+textColor = "#2F1F14"
+grayTextColor = "#66533F"
+yellowTextColor = "#6E4A00"
+yellowBackgroundColor = "#FBEDC2"
+baseRadius = "0.6rem"

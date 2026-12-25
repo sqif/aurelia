@@ -145,3 +145,20 @@ If you see the answers and then change the rules, a good score proves nothing. I
 
 **3. You allowed one more kind of problem. What did it cost?**
 Check 4 now finds smaller receipts even when more people visit. That found a real problem in the café. In the flower shop it raised a false alarm: a cheap new posy brought more visitors, so the average receipt fell while total sales rose. Catching more problems often means more false alarms. The finding now shows total sales too, so the owner can judge.
+
+## Step 10: Looks and publishing
+
+**How to run it:** `.venv\Scripts\python -m streamlit run app.py --server.address localhost`, then open **Findings**.
+
+**What you should see:** warm cream and brown. The first problem has a thick brown border and says "Start here". Where the money went is drawn sideways, with each amount under its name. With no `local_settings.toml`, **Your data** says uploads are switched off.
+
+**New words:** a **theme** is the app's set of colours and shapes, written in one file. **CSS** is the language that styles web pages. **Contrast** is how different the text colour is from the background. **Deploying** means putting the app on a server so others can open it. **Session** means one visitor's visit.
+
+**1. How do you stop one visitor on the public site seeing another's decisions?**
+The public copy writes no file. Each decision is kept in that visitor's session, which lives only while their page is open. I tested it with two separate browsers: one approved a finding with a note, the other saw nothing, and no file changed.
+
+**2. Why is the public copy safe even if you forget a setting?**
+The safe choice is the default. Uploads and the AI turn on only if a private file, `local_settings.toml`, says so. Git never takes that file, so the server does not have it.
+
+**3. What did you change about the looks, and why?**
+I kept the warm café colours and made the grey and yellow text darker so it is easier to read. The biggest problem has a box so a newcomer starts there. One chart series is striped, so colour is not the only difference. A large rise now reads "3.8 times as much" instead of "280% more".

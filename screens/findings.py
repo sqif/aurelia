@@ -29,6 +29,7 @@ def bullets(items):
 
 def show_details(finding, data, decided):
     st.markdown("##### Evidence")
+    st.caption(f"{finding.evidence.chart.axis}. The darker bars are the ones this finding is about.")
     st.plotly_chart(charts.evidence(finding.evidence.chart), theme=None, config={"displayModeBar": False},
                     key=f"chart-{finding.key}")
     table = finding.evidence.table.copy()
@@ -83,7 +84,9 @@ else:
     st.info("No problems to show. The table below says what was checked.")
 
 for place, finding in enumerate(ranked, start=1):
-    with st.container(border=True):
+    with st.container(border=True, key="top-finding" if place == 1 else None):
+        if place == 1:
+            st.badge("Start here: the biggest problem", color="primary")
         title, money = st.columns([3, 2])
         title.markdown(f"#### {place}. {finding.title}")
         about = "about " if finding.money.estimate else ""

@@ -6,12 +6,12 @@ import plotly.graph_objects as go
 from aurelia.overview import DASH, money, number, percent
 
 BACKGROUND = "#FBF6EE"  # cream
-TEXT = "#3B2A1E"  # dark brown
+TEXT = "#2F1F14"  # dark brown
 GRID = "#E6D9C6"
-COFFEE = "#8B5A2B"  # profit
+COFFEE = "#7A4A1E"  # profit
 CARAMEL = "#B0701F"  # margin
-ROAST = "#6F4E37"  # sales
-PALE = "#C9B08F"  # bars shown only for comparison
+ROAST = "#5A3E2B"  # sales
+PALE = "#CDB595"  # bars shown only for comparison
 
 
 def _style(figure, height):
@@ -45,7 +45,7 @@ def profit_by_month(months, operating=None):
             figure.add_annotation(x=label, y=0, text=DASH, showarrow=False, yshift=10)
     if operating is not None:
         values = list(operating["operating_profit"].reindex(months.index))
-        figure.add_bar(x=labels, y=values, marker_color=CARAMEL, name="Operating profit",
+        figure.add_bar(x=labels, y=values, marker_color=CARAMEL, name="Operating profit", marker_pattern_shape="/",
                        text=[DASH if pd.isna(v) else "" for v in values], textposition="outside",
                        customdata=[money(v) for v in values],
                        hovertemplate="<b>%{x}</b><br>Operating profit: %{customdata}<extra></extra>")
@@ -64,20 +64,18 @@ def where_money_went(figures):
     labels = ["Net sales", "Item cost", "Expenses", "Wages", "Wasted stock", "Operating profit"]
     costs = [figures[k] for k in ("item_cost", "expenses", "wages", "waste")]
     shown = [figures["net_sales"], *costs, figures["operating_profit"]]
+    # Each amount sits under its name, not on its bar, so nothing collides on a narrow phone.
+    names = [f"{label}<br>AED {v:,.0f}" for label, v in zip(labels, shown)]
     figure = go.Figure(go.Waterfall(
-        x=labels, y=[figures["net_sales"], *[-c for c in costs], figures["operating_profit"]],
+        orientation="h", y=names, x=[figures["net_sales"], *[-c for c in costs], figures["operating_profit"]],
         measure=["absolute", "relative", "relative", "relative", "relative", "absolute"],
-        text=[f"AED {v:,.0f}" for v in shown], textposition="outside", textangle=0, cliponaxis=False,
-        hovertemplate="%{x}: %{text}<extra></extra>",
+        textposition="none", hovertemplate="%{y}<extra></extra>",
         decreasing={"marker": {"color": PALE}}, increasing={"marker": {"color": ROAST}},
         totals={"marker": {"color": COFFEE}}, connector={"line": {"color": GRID}}))
-    figure.update_xaxes(type="category", showgrid=False)
+    figure.update_yaxes(type="category", autorange="reversed", showgrid=False)
     top, bottom = max(figures["net_sales"], 1), min(figures["operating_profit"], 0)
-    # Room above and below, so the small bars near zero can carry their labels.
-    figure.update_yaxes(title_text="AED", tickformat=",", range=[bottom - 0.1 * top, 1.1 * top], zeroline=False)
-    _style(figure, 400)
-    figure.update_layout(margin={"t": 30})
-    return figure
+    figure.update_xaxes(title_text="AED", tickformat="~s", range=[bottom - 0.02 * top, 1.02 * top], zeroline=False)
+    return _style(figure, 380)
 
 
 def _by_product(products, names, column, colour, axis, tickformat):
@@ -115,10 +113,10 @@ def evidence(bars):
     """The evidence chart of one finding. The bars it is about are darker."""
     colours = [COFFEE if label in bars.marked else PALE for label in bars.labels]
     figure = go.Figure(go.Bar(x=list(bars.labels), y=list(bars.values), marker_color=colours,
-                              text=[number(v, bars.axis) for v in bars.values], textposition="outside",
+                              marker_line={"color": COFFEE, "width": 1}, text=[number(v, bars.axis) for v in bars.values], textposition="outside",
                               cliponaxis=False, hovertemplate="%{x}: %{text}<extra></extra>"))
     figure.update_xaxes(type="category", showgrid=False)
-    figure.update_yaxes(title_text=bars.axis, tickformat=",")
+    figure.update_yaxes(tickformat=",")  # what is measured is written above, where a phone cannot cut it off
     _style(figure, 320)
     figure.update_layout(margin={"t": 30})
     return figure
