@@ -448,5 +448,19 @@ def check_members(sales, customers):
                              "They are not counted as members.")]
 
 
+def all_issues(sales, costs, others):
+    """Every message about the files given. sales must be usable. Any other file may be None."""
+    issues = list(sales.issues)
+    if costs and costs.can_continue:
+        issues += costs.issues + check_together(sales.clean, costs.clean)[0]
+    for result in others.values():
+        if result:
+            issues += result.issues
+    members = others.get("customers")
+    if members and members.can_continue:
+        issues += check_members(sales.clean, members.clean)
+    return issues
+
+
 CHECKS = {"sales": check_sales, "item_costs": check_item_costs, "expenses": check_expenses,
           "inventory": check_inventory, "customers": check_customers, "staff_shifts": check_staff_shifts}

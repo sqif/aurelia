@@ -116,6 +116,11 @@ def per_month(amount, days):
     return amount / days * DAYS_IN_MONTH
 
 
+def change(before, now):
+    """The change from before to now. Above 0 means it went up."""
+    return now - before
+
+
 def open_days_per_month(weekdays):
     """Days open in an average month, for a business open on this many weekdays."""
     return weekdays / 7 * DAYS_IN_MONTH
@@ -301,10 +306,15 @@ class RunningCosts:
     def between(self, start, end):
         return self.table.loc[pd.Timestamp(start):pd.Timestamp(end)]
 
-    def missing(self, start, end):
-        """Why operating profit cannot be fully calculated in this date range. Empty when it can."""
+    def missing(self, start, end, only=None):
+        """Why operating profit cannot be fully calculated in this date range. Empty when it can.
+
+        only="wages" (or another cost) asks about that one cost instead.
+        """
         found = {}
-        for _, reason, days in self.reasons:
+        for column, reason, days in self.reasons:
+            if only and column != only:
+                continue
             days = days[(days >= pd.Timestamp(start)) & (days <= pd.Timestamp(end))]
             if len(days):
                 found[reason] = found.get(reason, days[:0]).union(days)

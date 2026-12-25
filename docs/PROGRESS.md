@@ -1,7 +1,7 @@
 # Progress
 
-**Now:** step 6 is built and tested (2026-12-25).
-**Next:** step 7, on **Opus 5.6, High**.
+**Now:** step 7 is built and tested (2026-12-25), with a stand-in AI only. **No real AI has been tried yet.**
+**Next:** step 8 (chat screen), on **Sonnet 5.6, Medium**.
 
 **Not done:** my own hand calculation. Claude worked the example out by hand instead, before running it. To check it myself, see the table at the top of `tests/test_hand_example.py`.
 
@@ -15,6 +15,7 @@
 | 4 Dashboard | Overview screen with key figures, four charts, date and product filters. Chart figures equal step 3 figures. 69 tests pass | 2026-12-25 |
 | 5 Findings | Checks 1 to 5, ranked, each with its evidence. Findings and Decisions screens. Approve and Reject only write to the log. 120 tests pass | 2026-12-25 |
 | 6 Other files | All six files load. Operating profit. Checks 6 to 9. 147 tests pass | 2026-12-25 |
+| 7 AI rules | The analyst picks from a fixed list, code calculates and checks the answer, and it refuses when data is missing. Off by default. No chat screen, no paid call. 312 tests pass | 2026-12-25 |
 
 ## The fake café (my choices)
 - **Creekside Coffee**, Dubai. Open 07:00 to 22:00 every day.
@@ -37,9 +38,20 @@
 | `aurelia/settings.py` | Uploads are off unless `local_settings.toml` says on. Also holds the VAT rate (5% unless changed) |
 | `aurelia/calculate.py` | Every financial figure, including running costs and operating profit |
 | `show_figures.py` | Prints the fake café's figures in the terminal |
-| `tests/` | 147 tests |
+| `aurelia/analyst.py` | The AI analyst's fixed list, refusals, evidence and what may be sent |
+| `aurelia/answer_check.py` | The code check on every answer the AI writes |
+| `aurelia/claude_api.py` | The connection to the real AI. Used only when switched on |
+| `show_analyst.py` | Free demo: one answered, one refused and one blocked question |
+| `tests/` | 312 tests |
 
-**For step 7:** the analyst's figures should come from `calculate.py` (`total`, `by_product`, `by_month`, `operating`, `operating_by_month`) and `findings.run_checks`. `RunningCosts.missing()` says why operating profit is incomplete: pass that on instead of a number. Never send staff IDs.
+**For step 8 (chat screen):**
+- `business = analyst.load_business(sales, costs, others, vat_percent)` takes the checked files. Keep it in the session: the first question about findings takes several seconds.
+- `ai = claude_api.connect(key)` when `settings.ai_key()` gives a key, otherwise `ai = None`. `connect` raises `AIError` if the library is missing. **The public site must never have a key:** it shows recorded answers only.
+- `answer = analyst.ask(question, business, ai)`. Show `text`, then always `facts`, `evidence` and `notes`. Show `reasons` under `analyst.REASONS_TITLE`, and `suggestions` with a link to the Findings screen. Never show `problems` (the log of why an answer was blocked).
+- Four results: `answered`, `refused`, `blocked` (the AI's words failed the check, so only our figures are shown) and `failed` (no connection).
+- Show text as plain text, not Markdown or HTML, because product names come from files.
+- Say before the first question what is sent to Anthropic. A real owner must agree first.
+- Recorded answers must be real AI answers on the fake café, labelled as recorded. That needs a live trial. Without one, label them as stand-in answers.
 
 **To add a check:** add it as a function in `findings.py`, add its name to `NAMES`, and add it to the list in `run_checks`. Put its AED formula in `calculate.py`. A check must return a `CheckResult`, and a `Finding` is refused unless all seven parts are there. `not_checked` needs a reason. Screens get data from `shared.choose_data`.
 
@@ -80,6 +92,35 @@ Claude's choices, fixed in commit 5af7b98 **before** the checks were run on the 
 - Dates were added to two sentences, and a note about the blind spot below.
 
 **Known blind spot, for step 9:** check 4 reports a fall in spending per receipt only while the number of receipts moves less than 10%. On the fake café it reports nothing, although spending per receipt from September to November is 10.4% below the 3 months just before (past the 5% limit) and 10.9% below the first 3 months. Receipts rose 19.5% and 10.6% in those two comparisons, so both were rejected. (An earlier version of this note blamed the 3-month averaging. That was wrong: corrected in step 6, with the figures calculated again.) This was noticed in the results, not in the answer folder. The rule was **not** changed, because that would be fitting the check to the sample. Decide in step 9, after the results are marked. Checks 2 and 4 also compare 3-month averages, so a drop that began in the last month or two can be missed.
+
+## Rules set in step 7
+My choices (2026-12-25): a limit of **$5 a month** with auto-reload off, Anthropic's own library as an **optional extra** (`requirements-ai.txt`), and **no live trial yet**.
+
+Claude's choices:
+
+| Rule | Value |
+|---|---|
+| The fixed list | total, by product, by month, compare, findings, missing data. 11 measures, from net sales to operating profit |
+| What is sent | The question, the dates, product names, calculated figures and what the findings saw. Never rows, or receipt, customer or staff ids |
+| Refused by code | No sales file, dates outside the data, missing costs, a gap in running costs, a check that did not run, splitting wages or rent by product, a question naming a receipt, customer or staff id, anything not on the list |
+| Limits | 3 calculations and 150 figures a question, 300 products, 500 characters a question, 4,000 tokens a reply |
+| Rounding allowed | To whole AED. Further only with a word such as "about" |
+| Strange product names | Too long, or with AED, % or a long number: sent as "Product 3" instead |
+| Blocked answers | Not shown and not tried again. Our own figures are shown instead |
+
+**What the answer check cannot catch:** two figures swapped in one sentence that names both; a wrong opinion with no figure ("sales are excellent"); a hint without a cause word ("after the new manager started, sales fell"); a question the AI misunderstood. That is why our figures, dates and files are always shown beside the answer. The check may also block some good answers. Only a live trial can show how often.
+
+**The question itself is sent as typed**, so do not type a person's name in it. Known ids are refused, but names are not in the files, so code cannot spot them.
+
+**Cost (estimated, not measured):** Sonnet 5.6 costs $2 per million tokens sent and $10 per million written (checked 2026-12-25).
+- Usual question: 2,400 sent and 800 to 2,300 written = $0.0048 + $0.008 to $0.023 = **about 1.3 to 2.8 US cents**.
+- Trial of 20 questions: **about $0.26 to $0.56**. The worst case our limits allow is about 13 cents a question.
+
+**To try the real AI later (I do these steps myself):**
+1. Anthropic's terms for individuals say the account holder must be 18 or older. If I am not, an adult has to own the account and decide.
+2. On platform.claude.com, buy $5 of credit and leave auto-reload off. Set the monthly limit to $5 at `platform.claude.com/spending/spend-limits`.
+3. Run `.venv\Scripts\python -m pip install -r requirements-ai.txt`.
+4. Make a key at `platform.claude.com/keys/api-keys`. In `local_settings.toml` (ignored by Git) add `ai_analyst = true` and `anthropic_key = "..."`. Never paste the key into a chat.
 
 ## Rules set in step 6 (fixed before checks 6 to 9 were run on the fake café)
 My choices (2026-12-25):

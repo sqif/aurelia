@@ -58,15 +58,7 @@ def choose_data(needs_costs):
         st.error(f"**Stop.** {error} Check vat_percent in local_settings.toml.")
         st.stop()
 
-    issues = list(sales.issues)
-    if has_costs:
-        issues += costs.issues + checks.check_together(sales.clean, costs.clean)[0]
-    for kind, result in others.items():
-        if result:
-            issues += result.issues
-    members = others.get("customers")
-    if members and members.can_continue:
-        issues += checks.check_members(sales.clean, members.clean)
+    issues = checks.all_issues(sales, costs, others)
     warnings = [i for i in issues if i.level == "Warning"]
     if warnings:
         st.warning("**Missing or incomplete data** (about the whole files)\n\n"

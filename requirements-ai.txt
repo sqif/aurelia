@@ -1,0 +1,2 @@
+# Optional. Only needed to switch on the paid AI analyst. The app works without it.
+anthropic==2.25.0

@@ -21,3 +21,14 @@ def vat_percent(path=SETTINGS_FILE):
             return tomllib.load(f).get("vat_percent", 5)
     except (OSError, ValueError):
         return 5
+
+
+def ai_key(path=SETTINGS_FILE):
+    """The key for the paid AI, or None. The AI is on only with ai_analyst = true AND a key. Never print it."""
+    try:
+        with open(path, "rb") as f:
+            settings = tomllib.load(f)
+    except (OSError, ValueError):
+        return None
+    key = settings.get("anthropic_key")
+    return key.strip() if settings.get("ai_analyst") is True and isinstance(key, str) and key.strip() else None
