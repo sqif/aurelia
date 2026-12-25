@@ -1,7 +1,7 @@
 # Progress
 
-**Now:** step 10 (looks and publishing) is ready. **Nothing has been published.** Fair scores stay **5 of 11** on the café and **3 of 7** on the flower shop. **No real AI has been tried yet.**
-**Next:** publish, after my yes. The steps are in `PUBLISH.md`.
+**Now:** AURELIA works for any business, in the new design, on the branch `any-business`. **The website has not been published.** Fair scores stay **5 of 11** on the café and **3 of 7** on the flower shop. **No real AI has been tried yet.**
+**Next:** my choice of look (cream or blue), then move the decision log and Ask AURELIA into the new design. `PUBLISH.md` still describes Streamlit, which I turned down, so it must be rewritten before publishing.
 
 **Only I can do:** run the newcomer test and practise the demo (`DEMO.md`), and try a real AI if I want to pay for it.
 
@@ -21,6 +21,14 @@
 | 8 Chat screen | "Ask AURELIA": five examples written by us while the AI is off, a question box when it is on. Tried with a stand-in only | 2026-12-25 |
 | 9 Final review | Results marked in `RESULTS.md` before any change. Every figure matched by a second program. Flower shop made, uploaded and marked. Two rules changed, bugs fixed, demo script written. 606 tests pass | 2026-12-25 |
 | 10 Looks and public copy | My choice: warm café, sharper (A), and the MIT licence. Public copy tested from a fresh copy with two separate browsers. README with screenshots. 618 tests pass. Not published | 2026-12-25 |
+| 11 Any business | New design (no Streamlit) and "Use my own files" for any kind of business. 653 tests pass | 2026-12-26 |
+
+## Any business (step 11)
+- My decisions: no Streamlit, a modern look, and useful for any business, not only cafés. The café-only design is kept, so I can switch back.
+- `web/` is the page, `aurelia/server.py` is a small program on my computer that the page talks to, `aurelia/match.py` works out what each file and column is, and `aurelia/report.py` builds the report. No new tools were added.
+- Starting limits for own files (Claude's choice, changeable on the screen): margin 10 points below the business's own average, waste 8%, at least 1 person working, and the smallest problem about 0.4% of monthly sales.
+- Rule changes for own files: weak days and hours must stand out from normal ups and downs, a fall that could be luck gets a lower certainty, and "Sales are falling" is checked when there are no costs. The café's findings did not change.
+- Tried with invented files only: a hair salon, a wholesaler, an online shop, a garage, a business with 700 products and a big loss, and one with three sales.
 
 ## The fake café (my choices)
 - **Creekside Coffee**, Dubai. Open 07:00 to 22:00 every day.
@@ -30,7 +38,9 @@
 ## What exists now
 | File | What it does |
 |---|---|
-| `app.py`, `screens/your_data.py` | The app and its first screen |
+| `start.py`, `web/`, `aurelia/server.py`, `aurelia/match.py`, `aurelia/report.py` | The new app. See "Any business" above |
+| `make_examples.py` | Writes the two example businesses for the page |
+| `app.py`, `screens/your_data.py` | The first version (Streamlit) and its first screen |
 | `screens/overview.py` | Key figures, charts and filters |
 | `screens/findings.py`, `screens/decisions.py` | Ranked problems with Approve and Reject, and the log of decisions |
 | `screens/ask.py` | The Ask AURELIA screen. No maths |

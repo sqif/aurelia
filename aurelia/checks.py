@@ -20,7 +20,9 @@ FILE_NAMES = {"sales": "sales.csv", "item_costs": "item_costs.csv", "expenses": 
               "inventory": "inventory.csv", "customers": "customers.csv", "staff_shifts": "staff_shifts.csv"}
 
 # Expense categories with these words are already counted in staff_shifts.csv or item_costs.csv
-COUNTED_ELSEWHERE = r"wage|salar|payroll|staff cost|ingredient"
+WAGES = r"wage|salar|payroll|staff cost"
+INGREDIENTS = r"ingredient"
+NOTHING = r"[^\s\S]"  # matches no text at all
 # Stock bought for sale: item_costs.csv already counts it, one sale at a time. Tools and machines are not stock.
 STOCK_BOUGHT = (r"^(?!.*(?:equip|machine|furnit|vehicle|software|comput|uniform|clean))"
                 r".*(?:purchas|wholesale|cost of goods|cogs)")
@@ -201,8 +203,7 @@ def check_sales(raw, mapping, day_first=None, today=None):
     aside.add(sold_at.dt.normalize() > pd.Timestamp(today), "date in the future",
               "because the date is in the future")
     aside.add(quantity.isna(), "quantity is not a number", "because the quantity is not a number")
-    aside.add((quantity == 0) | (quantity % 1 != 0), "quantity is zero or not whole",
-              "because the quantity is zero or not a whole number")
+    aside.add(quantity == 0, "quantity is zero", "because the quantity is zero")
     aside.add(price.isna(), "price is not a number", "because the price is not a number")
     aside.add(price < 0, "negative price", "because the price is negative")
     aside.add(table.duplicated(), "repeated row", "as repeated rows (the first copy is kept)")
@@ -214,7 +215,8 @@ def check_sales(raw, mapping, day_first=None, today=None):
         issues.append(Issue("Stop", "sales.csv: no usable rows are left."))
         return Result(rejected=rejected, issues=issues)
     clean["sold_at"] = sold_at[good]
-    clean["quantity"] = quantity[good].astype(int)
+    whole = (quantity[good] % 1 == 0).all()  # some shops sell 1.5 kg or 2.5 metres
+    clean["quantity"] = quantity[good].astype(int if whole else float)
     clean["unit_price_aed"] = price[good].astype(float)
 
     sold_days = clean["sold_at"].dt.normalize()
@@ -293,7 +295,8 @@ def check_together(sales, costs):
         return [], 100.0
     share = 100 * value[covered].sum() / value.sum() if value.sum() else 0.0
     share = math.floor(share * 10) / 10  # never round 99.99 up to 100
-    products = ", ".join(sorted(sales.loc[~covered, "product_id"].unique()))
+    names = sorted(sales.loc[~covered, "product_id"].unique())
+    products = ", ".join(names[:15]) + (f" and {len(names) - 15:,} more" if len(names) > 15 else "")
     message = (f"No cost in force for some sales of: {products}. Profit will cover only "
                f"{share:.1f}% of sales. A missing cost is never treated as zero.")
     return [Issue("Warning", message)], share
@@ -332,20 +335,22 @@ def _finish(result, table, aside, dates):
     return good
 
 
-def check_expenses(raw, mapping, day_first=None, today=None):
+def check_expenses(raw, mapping, day_first=None, today=None, wages_here=False, stock_here=False):
+    """wages_here and stock_here: no other file has the wages, or the cost of what is sold, so count them here."""
     table, dates, result = _start(raw, mapping, "expenses", "expense_date", day_first)
     if table is None:
         return result
     amount = _numbers(table["amount_aed"])
     covers = table["covers"].str.lower()
-    elsewhere = table["category"].str.lower().str.contains(COUNTED_ELSEWHERE, regex=True)
+    counted = [words for words, here in ((WAGES, wages_here), (INGREDIENTS, stock_here)) if not here]
+    elsewhere = table["category"].str.lower().str.contains("|".join(counted) or NOTHING, regex=True)
 
     aside = _SetAside(table, "expenses.csv")
     _common(aside, table, COLUMNS["expenses"]["required"], dates, today)
     aside.add(table.duplicated(), "repeated row", "as repeated rows (the first copy is kept)", harmless=True)
     aside.add(elsewhere, "wages or ingredients",
-              "because wages and ingredients are counted in staff_shifts.csv and item_costs.csv", harmless=True)
-    bought = table["category"].str.lower().str.contains(STOCK_BOUGHT, regex=True)
+              "because wages and the cost of what you sell are counted in staff_shifts.csv and item_costs.csv", harmless=True)
+    bought = table["category"].str.lower().str.contains(NOTHING if stock_here else STOCK_BOUGHT, regex=True)
     names = ", ".join(f"'{name}'" for name in sorted(table.loc[bought & ~elsewhere, "category"].unique()))
     aside.add(bought, "stock bought for sale",
               f"because {names} looks like stock bought to sell, which item_costs.csv already counts. If it is something "

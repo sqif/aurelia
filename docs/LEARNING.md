@@ -162,3 +162,16 @@ The safe choice is the default. Uploads and the AI turn on only if a private fil
 
 **3. What did you change about the looks, and why?**
 I kept the warm café colours and made the grey and yellow text darker so it is easier to read. The biggest problem has a box so a newcomer starts there. One chart series is striped, so colour is not the only difference. A large rise now reads "3.8 times as much" instead of "280% more".
+
+## Any business (2026-12-26)
+
+**New words:** a **local server** is a small program on your own computer that a web page can talk to. **Column matching** means working out that "Amount Paid" in one file and "Total" in another are the same thing.
+
+**1. How can one app understand files from different businesses?**
+It has a list of the things it needs, such as a date, a product and a price, and many names for each. It compares those with the file's column names, then checks that the values look right (a date column must hold dates). The owner sees the guess and can correct it.
+
+**2. Why not let it guess the tax or the meaning of 03/04/2026?**
+A wrong guess would change every figure and nobody would notice. So it asks.
+
+**3. Why does a wholesaler get a different margin limit from a café?**
+A café may keep 60% of each sale and a wholesaler 13%. One fixed limit would call every wholesale product a problem. The starting limit follows the business's own average, and the owner can change it.

@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 import pandas as pd
 
 from aurelia import calculate, checks, overview
+from aurelia.overview import unit
 
 # ---- The rules. The first two are the owner's choices, the rest are explained in PROGRESS.md ----
 LOW_MARGIN_PCT = 50  # a product below this margin earns too little
@@ -23,6 +24,8 @@ WEAK_DAY_PCT = 15  # a weekday this far below similar weekdays is weak
 WEAK_HOURS_PCT = 30  # one hour jumps around more than a whole day, so the gap must be bigger
 PATTERN_SHARE = 0.65  # a weak day must be weak in at least this share of weeks
 STRONG_SHARE, STRONG_WEEKS = 0.80, 8  # needed for "high"
+# A gap must be this many times its usual wobble, or it could be luck. Hours need more, because so many are compared.
+CLEAR_DAY, CLEAR_HOUR = 2.5, 3.5
 GOOD_COVERAGE_PCT = 95  # with fewer sales that have a cost, we are less sure
 DEAR_DAY_PCT = 25  # a weekday whose expenses are this far above similar weekdays
 MINIMUM_STAFF = 2  # people the café needs at any time
@@ -30,6 +33,18 @@ EXTRA_PEOPLE, EXTRA_HOURS_IN_A_ROW = 1, 2  # overstaffed: 1+ more than needed, f
 WASTE_LIMIT_PCT = 8  # of a stock item used or thrown away
 REGULAR_VISITS = 2  # a regular is a member who came this often in a month
 REGULARS_FALL_PCT = 10
+
+
+@dataclass(frozen=True)
+class Rules:
+    """The limits an owner can change. The numbers here are the ones chosen for the fake café."""
+
+    margin_pct: float = LOW_MARGIN_PCT
+    waste_pct: float = WASTE_LIMIT_PCT
+    staff: int = MINIMUM_STAFF
+    smallest: float = SMALLEST_PROBLEM_AED
+    receipts_known: bool = True  # False when the sales file has no receipt numbers
+
 
 LEVELS = ("low", "medium", "high")
 WEIGHTS = {"high": 1.0, "medium": 0.75, "low": 0.5}  # ranking = money x weight
@@ -132,8 +147,9 @@ class CheckResult:
     number: int
     not_checked: str = ""  # the reason, when the check could not run
     findings: list = field(default_factory=list)
-    smaller: list = field(default_factory=list)  # (title, AED a month) of problems below SMALLEST_PROBLEM_AED
+    smaller: list = field(default_factory=list)  # (title, AED a month) of problems below the smallest
     notes: list = field(default_factory=list)
+    smallest: float = SMALLEST_PROBLEM_AED
 
     @property
     def name(self):
@@ -143,7 +159,7 @@ class CheckResult:
     def status(self):
         if self.not_checked:
             return f"Not checked: {self.not_checked}"
-        limit = f"AED {SMALLEST_PROBLEM_AED:,} a month"
+        limit = f"{unit()} {self.smallest:,.0f} a month"
         text = f"{len(self.findings)} found" if self.findings else "Checked, nothing found"
         if not self.smaller:
             return text
@@ -155,7 +171,7 @@ class CheckResult:
         return text + "; ".join(names) + "."
 
     def add(self, finding):
-        if finding.money.aed_per_month >= SMALLEST_PROBLEM_AED:
+        if finding.money.aed_per_month >= self.smallest:
             self.findings.append(finding)
         else:
             self.smaller.append((finding.title, finding.money.aed_per_month))
@@ -163,9 +179,9 @@ class CheckResult:
 
 # ---- Running and ranking ----
 
-def run_checks(lines, costs=None, expenses=None, inventory=None, shifts=None, customers=None):
+def run_checks(lines, costs=None, expenses=None, inventory=None, shifts=None, customers=None, rules=Rules()):
     """Run every check. lines come from calculate.line_figures. A missing file is None."""
-    data = _Data(lines, costs, expenses, inventory, shifts, customers)
+    data = _Data(lines, costs, expenses, inventory, shifts, customers, rules)
     return [check(data) for check in (low_margin, falling_profit, rising_cost, falling_spend, weak_times,
                                       dear_days, overstaffed, stock_problems, fewer_regulars)]
 
@@ -179,8 +195,11 @@ def ranked(results):
 class _Data:
     """The sales, and which months are whole."""
 
-    def __init__(self, lines, costs, expenses=None, inventory=None, shifts=None, customers=None):
-        self.lines, self.costs = lines, costs
+    def __init__(self, lines, costs, expenses=None, inventory=None, shifts=None, customers=None,
+                 rules=Rules()):
+        self.lines, self.costs, self.rules = lines, costs, rules
+        # A file with dates but no times puts every sale at midnight.
+        self.times_known = bool((lines["sold_at"] != lines["sold_at"].dt.normalize()).any())
         self.expenses, self.inventory, self.shifts, self.customers = expenses, inventory, shifts, customers
         self.month = lines["sold_at"].dt.to_period("M")
         first, last = lines["sold_at"].min().normalize(), lines["sold_at"].max().normalize()
@@ -204,7 +223,7 @@ class _Data:
 # ---- Check 1 ----
 
 def low_margin(data):
-    result = CheckResult(1)
+    result = CheckResult(1, smallest=data.rules.smallest)
     if _cannot_run(result, data, needs_costs=True, months=1):
         return result
     now = data.rows(data.recent)
@@ -215,14 +234,14 @@ def low_margin(data):
                | (products["net_sales"] >= products["net_sales"].median()))
     cafe = calculate.total(now)
 
-    for product, row in products[popular & (products["margin_pct"] < LOW_MARGIN_PCT)].iterrows():
+    for product, row in products[popular & (products["margin_pct"] < data.rules.margin_pct)].iterrows():
         name = data.names[product]
         its_lines = data.lines[data.lines["product_id"] == product]
         by_month = calculate.by_month(its_lines)["margin_pct"].reindex(
             [m.start_time for m in data.months])
-        lasted = _run_length(by_month < LOW_MARGIN_PCT)
+        lasted = _run_length(by_month < data.rules.margin_pct)
         sure = "high" if lasted >= 3 else "medium" if lasted == 2 else "low"
-        why = f"The margin was below {LOW_MARGIN_PCT}% in {_months(lasted)} in a row, up to the latest."
+        why = f"The margin was below {data.rules.margin_pct:g}% in {_months(lasted)} in a row, up to the latest."
         sure, why = _less_sure_without_costs(sure, why, row["profit_covers_pct"])
         table = products.loc[[product], ["items", "net_sales", "item_cost", "gross_profit", "margin_pct"]]
         table = pd.concat([table.rename(index={product: name}),
@@ -230,41 +249,45 @@ def low_margin(data):
                                                            "margin_pct"]]])
         table.loc["All products", "items"] = products["items"].sum()
         table = table.astype(float).rename(columns={
-            "items": "Items sold", "net_sales": "Net sales (AED)", "item_cost": "Item cost (AED)",
-            "gross_profit": "Gross profit (AED)", "margin_pct": "Margin (%)"}).rename_axis("Product")
-        money = calculate.missing_margin_per_month(row, LOW_MARGIN_PCT, data.days())
+            "items": "Items sold", "net_sales": f"Net sales ({unit()})", "item_cost": f"Item cost ({unit()})",
+            "gross_profit": f"Gross profit ({unit()})", "margin_pct": "Margin (%)"}).rename_axis("Product")
+        money = calculate.missing_margin_per_month(row, data.rules.margin_pct, data.days())
         result.add(Finding(
             key=f"low_margin:{product}",
             title=f"{name} sells well but earns little",
             saw=(f"From {_period(data.recent)}, {name} was among the better-selling products "
                  f"({row['items']:,.0f} sold), but it kept only "
-                 f"{row['margin_pct']:.1f}% of its net sales as gross profit. Your limit is {LOW_MARGIN_PCT}%, "
+                 f"{row['margin_pct']:.1f}% of its net sales as gross profit. Your limit is {data.rules.margin_pct:g}%, "
                  f"and all products together kept {cafe['margin_pct']:.1f}%."),
             evidence=Evidence(
                 table, Bars((name, "Your limit", "All products"),
-                            (row["margin_pct"], float(LOW_MARGIN_PCT), cafe["margin_pct"]), (name,), "Margin (%)"),
+                            (row["margin_pct"], float(data.rules.margin_pct), cafe["margin_pct"]), (name,), "Margin (%)"),
                 (("sales.csv", int((now["product_id"] == product).sum())),
                  ("item_costs.csv", data.cost_rows([product]))), _period(data.recent)),
-            money=Money(money, f"({LOW_MARGIN_PCT}% x {_aed(row['costed_net_sales'])} net sales - "
+            money=Money(money, f"({data.rules.margin_pct:g}% x {_aed(row['costed_net_sales'])} net sales - "
                                f"{_aed(row['gross_profit'])} gross profit) / {data.days()} days x 30.4 days. "
                                "It assumes the same number would still be sold."),
             sure=sure, sure_why=why,
-            reasons=("The price may be too low for what the item costs to make.",
-                     "The recipe or portion may use more, or dearer, ingredients than needed."),
+            reasons=("The price may be too low for what the item costs you.",
+                     "It may use more, or dearer, materials than it needs."),
             others=("It may be cheap on purpose, to bring people in who also buy other things.",
                     "The cost in item_costs.csv may be wrong or out of date."),
             check_first=(f"Is the cost of {name} in item_costs.csv correct?",
                          "Do people who buy it usually buy something else too?"),
-            action=f"Review the price, portion or supplier of {name}."))
+            action=f"Review the price, size or supplier of {name}."))
     return result
 
 
 # ---- Check 2 ----
 
 def falling_profit(data):
-    result = CheckResult(2)
-    if _cannot_run(result, data, needs_costs=True, months=2 * RECENT_MONTHS):
+    result = CheckResult(2, smallest=data.rules.smallest)
+    costed = data.costs is not None  # without costs, sales are followed instead of profit
+    if _cannot_run(result, data, needs_costs=costed, months=2 * RECENT_MONTHS):
         return result
+    figure, name = ("gross_profit", "gross profit") if costed else ("net_sales", "net sales")
+    if not costed:
+        result.notes.append("There is no item cost, so sales were followed instead of profit.")
     problem = "no weekday has sales in every month"
     for before, label in _earlier_periods(data):
         rows, weekdays = _same_weekdays(data, before + data.recent)
@@ -272,7 +295,7 @@ def falling_profit(data):
             continue
         old, new = _in(rows, before), _in(rows, data.recent)
         covers = min(calculate.total(old)["profit_covers_pct"], calculate.total(new)["profit_covers_pct"])
-        if not covers >= GOOD_COVERAGE_PCT:
+        if costed and not covers >= GOOD_COVERAGE_PCT:
             covers = 0 if pd.isna(covers) else covers
             why = (f"only {covers:.0f}% of sales have an item cost in some months, so a change in "
                    "profit could just be a change in missing costs")
@@ -283,37 +306,40 @@ def falling_profit(data):
             continue
         problem = ""
         day_before, day_now = calculate.average_day(old), calculate.average_day(new)
-        change = calculate.change_pct(day_before["gross_profit"], day_now["gross_profit"])
+        change = calculate.change_pct(day_before[figure], day_now[figure])
         if not change <= -REAL_CHANGE_PCT:
             continue
         months = _month_table(rows, before + data.recent)
-        sure, why = _how_sure_of_fall(data, months["gross_profit"], before, "gross_profit")
+        sure, why = _how_sure_of_fall(data, months[figure], before, figure)
+        sure, why = _less_sure_if_luck(sure, why, calculate.by_day(old)[figure], calculate.by_day(new)[figure])
         margin_before = calculate.total(old)["margin_pct"]
         margin_now = calculate.total(new)["margin_pct"]
         result.add(Finding(
             key="falling_profit",
-            title="Gross profit is falling",
-            saw=(f"On an average day, gross profit went from {_aed(day_before['gross_profit'])} "
-                 f"({_period(before)}) to {_aed(day_now['gross_profit'])} ({_period(data.recent)}), "
-                 f"a fall of {-change:.1f}%. It happened at the same time as net sales per day went from "
-                 f"{_aed(day_before['net_sales'])} to {_aed(day_now['net_sales'])}, and margin from "
-                 f"{margin_before:.1f}% to {margin_now:.1f}%."),
+            title="Gross profit is falling" if costed else "Sales are falling",
+            saw=(f"On an average day, {name} went from {_aed(day_before[figure])} "
+                 f"({_period(before)}) to {_aed(day_now[figure])} ({_period(data.recent)}), "
+                 f"a fall of {-change:.1f}%." + (
+                     f" It happened at the same time as net sales per day went from "
+                     f"{_aed(day_before['net_sales'])} to {_aed(day_now['net_sales'])}, and margin from "
+                     f"{margin_before:.1f}% to {margin_now:.1f}%." if costed else
+                     " Profit cannot be shown, because there is no item cost.")),
             evidence=Evidence(
-                _shown_months(months, ["days", "net_sales", "gross_profit", "receipts"]),
-                _month_bars(months, "gross_profit", data.recent, "Gross profit on an average day (AED)"),
-                (("sales.csv", len(rows)), ("item_costs.csv", data.cost_rows(rows["product_id"]))),
+                _shown_months(months, ["days", "net_sales", "gross_profit", "receipts"] if costed else ["days", "net_sales", "receipts"]),
+                _month_bars(months, figure, data.recent, f"{name.capitalize()} on an average day ({unit()})"),
+                (("sales.csv", len(rows)), *((("item_costs.csv", data.cost_rows(rows["product_id"])),) if costed else ())),
                 f"{_period(before)} compared with {_period(data.recent)}"),
-            money=Money(calculate.profit_fall_per_month(day_before, day_now, len(weekdays)),
-                        f"({_aed(day_before['gross_profit'])} - {_aed(day_now['gross_profit'])}) a day x "
+            money=Money(calculate.fall_per_month(day_before[figure], day_now[figure], len(weekdays)),
+                        f"({_aed(day_before[figure])} - {_aed(day_now[figure])}) a day x "
                         f"{calculate.open_days_per_month(len(weekdays)):.1f} days open a month. "
-                        f"Compared with {label}."),
+                        f"Compared with {label}.", kind=name),
             sure=sure, sure_why=why,
             reasons=("Fewer visits, smaller purchases or higher item costs may each play a part.",
                      "Customers may be choosing products that earn less."),
             others=(SEASONS, "Roadworks, a new competitor or shorter opening hours may play a part."),
             check_first=("Which moved more: net sales or margin? The table shows both sales and profit.",
                          "Was the same dip there in the same months last year?"),
-            action="Look at the products and days that fell most on the Overview screen, and pick one to fix first."))
+            action="Look at the products and days that fell most, and pick one to fix first."))
         if result.findings:
             break
     return _one_fall(result, problem)
@@ -322,7 +348,7 @@ def falling_profit(data):
 # ---- Check 3 ----
 
 def rising_cost(data):
-    result = CheckResult(3)
+    result = CheckResult(3, smallest=data.rules.smallest)
     if _cannot_run(result, data, needs_costs=True, months=1):
         return result
     result.notes.append("Only sees cost changes that are written in item_costs.csv.")
@@ -356,20 +382,20 @@ def rising_cost(data):
         price_text = (f"its price stayed about the same ({_aed2(price_now)} without VAT)" if same_price else
                       f"its price went from {_aed2(price_before)} to {_aed2(price_now)} without VAT")
         table = pd.DataFrame({
-            "Cost per item (AED)": [first, latest], "Price per item without VAT (AED)": [price_before, price_now],
+            f"Cost per item ({unit()})": [first, latest], f"Price per item without VAT ({unit()})": [price_before, price_now],
             "Items sold": [old["quantity"].sum(), new["quantity"].sum()],
             "Sold from": [_day(old["sold_at"].min()), _day(new["sold_at"].min())],
             "Sold until": [_day(old["sold_at"].max()), _day(new["sold_at"].max())],
         }, index=pd.Index(["First cost", "Latest cost"], name=name))
         result.add(Finding(
             key=f"rising_cost:{product}",
-            title=(f"{name} costs more to make, but its price "
+            title=(f"{name} now costs you more, but its price "
                    + ("stayed the same" if same_price else "did not keep up")),
             saw=(f"The cost of one {name} rose from {_aed2(first)} to {_aed2(latest)} ({how_much_more(rise)}), "
                  f"while {price_text}. The cost has been higher since {_day(since)}."),
             evidence=Evidence(
                 table, Bars(("Cost before", "Cost now", "Price before", "Price now"),
-                            (first, latest, price_before, price_now), ("Cost now",), "AED per item, without VAT"),
+                            (first, latest, price_before, price_now), ("Cost now",), f"{unit()} per item, without VAT"),
                 (("sales.csv", len(old) + len(new)), ("item_costs.csv", data.cost_rows([product]))),
                 f"{_day(rows['sold_at'].min())} to {_day(rows['sold_at'].max())}"),
             money=Money(money, f"{_aed2(latest - first)} higher cost"
@@ -378,20 +404,23 @@ def rising_cost(data):
                                + f", x {calculate.per_month(made[product], data.days()):,.0f} sold a month "
                                f"(average of {_period(data.recent)}).", estimate=not whole),
             sure=sure, sure_why=f"The higher cost has lasted {weeks} weeks, up to the latest sale.",
-            reasons=("The supplier may have raised the price of an ingredient.",
-                     "The recipe, portion or packaging may have changed."),
+            reasons=("The supplier may have raised a price.",
+                     "What goes into it, its size or its packaging may have changed."),
             others=("The new cost may be a typing mistake, or an old cost may have been too low.",
-                    "The rise may be short-lived, for example an ingredient out of season."),
+                    "The rise may be short-lived, for example something out of season."),
             check_first=("Does the latest supplier invoice match the cost in item_costs.csv?",),
-            action=f"Ask suppliers for a better price on {name}'s ingredients, or review its menu price."))
+            action=f"Ask suppliers for a better price for {name}, or review what you charge for it."))
     return result
 
 
 # ---- Check 4 ----
 
 def falling_spend(data):
-    result = CheckResult(4)
+    result = CheckResult(4, smallest=data.rules.smallest)
     if _cannot_run(result, data, needs_costs=False, months=2 * RECENT_MONTHS):
+        return result
+    if not data.rules.receipts_known:
+        result.not_checked = "needs a receipt or order number for each sale"
         return result
     problem = "no weekday has sales in every month"
     for before, label in _earlier_periods(data):
@@ -408,6 +437,8 @@ def falling_spend(data):
         rose = receipts >= STEADY_RECEIPTS_PCT
         months = _month_table(rows, before + data.recent)
         sure, why = _how_sure_of_fall(data, months["spend_per_receipt"], before, "spend_per_receipt")
+        each_day = [t["net_sales"] / t["receipts"].where(t["receipts"] > 0) for t in map(calculate.full_day_table, (old, new))]
+        sure, why = _less_sure_if_luck(sure, why, *each_day)
         sales = calculate.spend_fall_per_month(day_before, day_now, len(weekdays))
         fall = day_before["spend_per_receipt"] - day_now["spend_per_receipt"]
         a_month = day_now["receipts"] * calculate.open_days_per_month(len(weekdays))
@@ -423,19 +454,19 @@ def falling_spend(data):
                     if rose else "") + "Amounts are without VAT."),
             evidence=Evidence(
                 _shown_months(months, ["days", "spend_per_receipt", "receipts", "items_per_receipt"]),
-                _month_bars(months, "spend_per_receipt", data.recent, "Spending per receipt (AED, without VAT)"),
+                _month_bars(months, "spend_per_receipt", data.recent, f"Spending per receipt ({unit()}, without VAT)"),
                 (("sales.csv", len(rows)),), f"{_period(before)} compared with {_period(data.recent)}"),
             money=_from_sales(data, sales, f"{_aed2(fall)} less per receipt x {a_month:,.0f} receipts a month",
                               f"Compared with {label}."),
             sure=sure, sure_why=why,
-            reasons=("Customers may be skipping extras such as food.",
+            reasons=("Customers may be buying fewer extras.",
                      "Customers may be choosing cheaper products."),
             others=(SEASONS, "Discounts, or more people paying separately, also make receipts smaller.")
                    + (("More visitors who buy one small thing also bring the average down. That is not always a loss: "
                        "total sales can still be higher.",) if rose else ()),
             check_first=("Did items per receipt fall, or did people choose cheaper items?",
-                         "Were there discounts or menu changes in these months?"),
-            action="Try one simple offer, such as a drink with a pastry, and compare receipts before and after."))
+                         "Were there discounts or new products in these months?"),
+            action="Try one simple offer, such as two products together for a little less, and compare receipts before and after."))
         if result.findings:
             break
     return _one_fall(result, problem)
@@ -444,7 +475,7 @@ def falling_spend(data):
 # ---- Check 5 ----
 
 def weak_times(data):
-    result = CheckResult(5)
+    result = CheckResult(5, smallest=data.rules.smallest)
     if _cannot_run(result, data, needs_costs=False, months=1):
         return result
     now = data.rows(data.recent)
@@ -464,20 +495,20 @@ def weak_times(data):
             peers = [d for d in group if d != day]
             who = "Saturday and Sunday" if group[0] >= 5 else "Monday to Friday"
             whole = _Gap(hours.sum(axis=1), day, peers)
-            if whole.is_pattern(WEAK_DAY_PCT):
+            if whole.is_pattern(WEAK_DAY_PCT) and whole.signal >= CLEAR_DAY:
                 chart = Bars(tuple(DAYS[d] for d in typical.index), tuple(typical), (DAYS[day],),
-                             "Net sales on an average day (AED)")
+                             f"Net sales on an average day ({unit()})")
                 result.add(_weak_finding(
                     data, now, whole, day, peers, f"weak_day:{day}", f"{DAYS[day]}s are unusually weak",
                     f"{DAYS[day]}s", who, chart))
                 continue  # its hours are part of the same problem
             for block in _weak_hours(hours, day, peers):
                 gap = _Gap(hours[block].sum(axis=1), day, peers)
-                if not gap.is_pattern(WEAK_HOURS_PCT):
+                if not (gap.is_pattern(WEAK_HOURS_PCT) and gap.signal >= CLEAR_HOUR):
                     continue
                 span = f"{block[0]:02d}:00 to {block[-1] + 1:02d}:00"
                 chart = Bars(tuple(DAYS[d] for d in group), tuple(gap.average[d] for d in group), (DAYS[day],),
-                             f"Net sales {span} (AED)")
+                             f"Net sales {span} ({unit()})")
                 result.add(_weak_finding(
                     data, now, gap, day, peers, f"weak_hours:{day}:{block[0]}-{block[-1]}",
                     f"{DAYS[day]}s from {span} are unusually weak", f"{DAYS[day]}s from {span}", who, chart))
@@ -500,6 +531,9 @@ class _Gap:
                               "week": sales.index - pd.to_timedelta(weekday, unit="D")})
         weeks = weeks.pivot(index="week", columns="weekday", values="sales")
         both = pd.DataFrame({"day": weeks[day], "peers": weeks[peers].mean(axis=1)}).dropna()
+        gaps = side * (both["day"] - both["peers"])
+        wobble = gaps.std() / math.sqrt(len(both)) if len(both) > 1 else float("nan")
+        self.signal = float("inf") if wobble == 0 else gaps.mean() / wobble
         self.weeks, self.below = len(both), int((side * (both["day"] - both["peers"]) > 0).sum())
 
     def is_pattern(self, limit_pct):
@@ -527,7 +561,7 @@ def _weak_hours(hours, day, peers):
 
 def _weak_finding(data, now, gap, day, peers, key, title, what, who, chart):
     group = sorted([day, *peers])
-    table = pd.DataFrame({"Average net sales (AED)": [gap.average[d] for d in group],
+    table = pd.DataFrame({f"Average net sales ({unit()})": [gap.average[d] for d in group],
                           "Days counted": [gap.count[d] for d in group]},
                          index=pd.Index([DAYS[d] for d in group], name="Weekday"))
     sales = calculate.weak_day_per_month(gap.usual, gap.weak)
@@ -554,7 +588,7 @@ def _weak_finding(data, now, gap, day, peers, key, title, what, who, chart):
 # ---- Check 6 ----
 
 def dear_days(data):
-    result = CheckResult(6)
+    result = CheckResult(6, smallest=data.rules.smallest)
     if _cannot_run(result, data, needs_costs=False, months=1, file="expenses"):
         return result
     expenses = data.expenses
@@ -578,8 +612,8 @@ def dear_days(data):
             if not gap.is_pattern(DEAR_DAY_PCT):
                 continue
             who = "Saturday and Sunday" if group[0] >= 5 else "Monday to Friday"
-            table = pd.DataFrame({f"Average on {DAYS[day]}s (AED)": typical.loc[day],
-                                  "Average on the other days (AED)": typical.loc[peers].mean()})
+            table = pd.DataFrame({f"Average on {DAYS[day]}s ({unit()})": typical.loc[day],
+                                  f"Average on the other days ({unit()})": typical.loc[peers].mean()})
             table = table.sort_values(table.columns[0], ascending=False).rename_axis("Category")
             biggest = (table.iloc[:, 0] - table.iloc[:, 1]).idxmax()
             shown = [d for d in typical.index if d in group]
@@ -591,7 +625,7 @@ def dear_days(data):
                      f"the difference is in \"{biggest}\"."),
                 evidence=Evidence(
                     table, Bars(tuple(DAYS[d] for d in shown), tuple(gap.average[d] for d in shown), (DAYS[day],),
-                                "Daily expenses on an average day (AED)"),
+                                f"Daily expenses on an average day ({unit()})"),
                     (("expenses.csv", int(daily["expense_date"].dt.day_of_week.isin(group).sum())),),
                     _period(data.recent)),
                 money=Money(calculate.extra_expense_per_month(gap.usual, gap.weak),
@@ -612,8 +646,11 @@ def dear_days(data):
 # ---- Check 7 ----
 
 def overstaffed(data):
-    result = CheckResult(7)
+    result = CheckResult(7, smallest=data.rules.smallest)
     if _cannot_run(result, data, needs_costs=False, months=1, file="shifts"):
+        return result
+    if not data.times_known:
+        result.not_checked = "needs the time of each sale, not only the date"
         return result
     now = data.rows(data.recent)
     sales = calculate.by_hour(now)
@@ -643,9 +680,9 @@ def overstaffed(data):
         for hour in [*hours, None]:
             if hour is not None:
                 on, sold = people.loc[its, hour], sales.loc[its, hour]
-                needed = calculate.people_needed(sold.mean(), usual, MINIMUM_STAFF)
+                needed = calculate.people_needed(sold.mean(), usual, data.rules.staff)
                 extra = on.mean() - needed
-                hits = sum(o - calculate.people_needed(s, usual, MINIMUM_STAFF) >= EXTRA_PEOPLE - 1e-9
+                hits = sum(o - calculate.people_needed(s, usual, data.rules.staff) >= EXTRA_PEOPLE - 1e-9
                            for o, s in zip(on, sold))
                 if extra >= EXTRA_PEOPLE - 1e-9 and hits / len(its) >= PATTERN_SHARE:
                     cost = wages.loc[its, hour].mean() / on.mean()
@@ -669,11 +706,11 @@ def overstaffed(data):
         rows.append({"Time": f"{DAYS[day]} {run[0]:02d}:00 to {run[-1] + 1:02d}:00",
                      "People on shift": sum(p[0] for p in parts) / len(parts),
                      "People needed": sum(p[1] for p in parts) / len(parts),
-                     "Net sales an hour (AED)": sum(p[2] for p in parts) / len(parts),
+                     f"Net sales an hour ({unit()})": sum(p[2] for p in parts) / len(parts),
                      "Extra staff hours a month": sum(p[3] for p in parts) * calculate.open_days_per_month(1),
-                     "Extra wages a month (AED)": money})
-    table = pd.DataFrame(rows).set_index("Time").sort_values("Extra wages a month (AED)", ascending=False)
-    total = table["Extra wages a month (AED)"].sum()
+                     f"Extra wages a month ({unit()})": money})
+    table = pd.DataFrame(rows).set_index("Time").sort_values(f"Extra wages a month ({unit()})", ascending=False)
+    total = table[f"Extra wages a month ({unit()})"].sum()
     extra_hours = table["Extra staff hours a month"].sum()
     used = [slots[day, hour] for day, run in blocks for hour in run]
     share = sum(p[5] for p in used) / sum(p[6] for p in used)
@@ -690,19 +727,19 @@ def overstaffed(data):
              f"{top['People needed']:.1f} needed."),
         evidence=Evidence(
             table, Bars(tuple(DAYS[d] for d in shown), tuple(by_day[d] for d in shown),
-                        tuple(DAYS[d] for d in shown), "Extra wages a month (AED)"),
+                        tuple(DAYS[d] for d in shown), f"Extra wages a month ({unit()})"),
             (("staff_shifts.csv", int(data.shifts["shift_date"].isin(days).sum())),
              ("sales.csv", int(now["sold_at"].dt.normalize().isin(days).sum()))), _period(data.recent)),
         money=Money(total, f"{extra_hours:,.0f} extra staff hours a month x the hourly cost of the people on shift "
                            f"at those times. People needed = net sales in the hour / {_aed(usual)} (the usual "
-                           f"sales per staff hour), rounded up, and never below {MINIMUM_STAFF}.",
+                           f"sales per staff hour), rounded up, and never below {data.rules.staff}.",
                     kind="extra wages"),
         sure=sure,
         sure_why=(f"At these times there was an extra person in {share:.0%} of the days counted "
                   f"(at least {weeks} of each weekday)."),
         reasons=("The rota may be the same on quiet and busy days.",
                  "Shifts may overlap for longer than the handover needs."),
-        others=("Staff may be preparing food, cleaning, taking deliveries or training at these times.",
+        others=("Staff may be preparing orders, cleaning, taking deliveries or training at these times.",
                 "People may visit and buy nothing, which the data cannot show."),
         check_first=("What work is done at these times besides serving customers?",
                      "Would service still be fast enough with one person fewer?"),
@@ -714,7 +751,7 @@ def overstaffed(data):
 # ---- Check 8 ----
 
 def stock_problems(data):
-    result = CheckResult(8)
+    result = CheckResult(8, smallest=data.rules.smallest)
     if _cannot_run(result, data, needs_costs=False, months=1, file="inventory"):
         return result
     stock = data.inventory.copy()
@@ -736,7 +773,7 @@ def stock_problems(data):
         sums = rows[["wasted_qty", "out_qty", "waste_cost", "out_cost", "missing_qty", "extra_qty",
                      "missing_cost"]].sum()
         share = 100 * sums["wasted_qty"] / sums["out_qty"] if sums["out_qty"] > 0 else 0.0
-        if share > WASTE_LIMIT_PCT + 1e-9:
+        if share > data.rules.waste_pct + 1e-9:
             _add_waste(result, data, stock[stock["stock_item"] == item], item, sums, share, len(rows))
         if sums["missing_qty"] > 0:
             _add_missing(result, data, item, rows, sums)
@@ -747,27 +784,27 @@ def _add_waste(result, data, history, item, sums, share, count):
     months = history.groupby("month")[["used_qty", "wasted_qty", "out_qty"]].sum()
     months = months.reindex(data.months).dropna()
     months["waste_pct"] = 100 * months["wasted_qty"] / months["out_qty"].where(months["out_qty"] > 0)
-    lasted = _run_length(months["waste_pct"] > WASTE_LIMIT_PCT)
+    lasted = _run_length(months["waste_pct"] > data.rules.waste_pct)
     sure = "high" if lasted >= 3 else "medium" if lasted == 2 else "low"
     table = months[["used_qty", "wasted_qty", "waste_pct"]].rename(columns={
         "used_qty": "Used", "wasted_qty": "Thrown away", "waste_pct": "Thrown away (%)"})
     table.index = pd.Index([m.strftime("%b %Y") for m in months.index], name="Month")
-    money = calculate.waste_above_limit_per_month(sums["waste_cost"], sums["out_cost"], WASTE_LIMIT_PCT, data.days())
+    money = calculate.waste_above_limit_per_month(sums["waste_cost"], sums["out_cost"], data.rules.waste_pct, data.days())
     if not money > 0:
         return
     result.add(Finding(
         key=f"waste:{item}",
         title=f"A lot of {item} is thrown away",
         saw=(f"From {_period(data.recent)}, {share:.1f}% of the {item} used or thrown away was thrown away "
-             f"({sums['wasted_qty']:,.2f} of {sums['out_qty']:,.2f}). Your limit is {WASTE_LIMIT_PCT}%."),
+             f"({sums['wasted_qty']:,.2f} of {sums['out_qty']:,.2f}). Your limit is {data.rules.waste_pct:g}%."),
         evidence=Evidence(
             table, _month_bars(months, "waste_pct", [m for m in data.recent if m in months.index],
                                "Thrown away (%)"),
             (("inventory.csv", count),), _period(data.recent)),
-        money=Money(money, f"Only the waste above {WASTE_LIMIT_PCT}%: ({_aed(sums['waste_cost'])} thrown away - "
-                           f"{WASTE_LIMIT_PCT}% x {_aed(sums['out_cost'])} used or thrown away) / {data.days()} days "
+        money=Money(money, f"Only the waste above {data.rules.waste_pct:g}%: ({_aed(sums['waste_cost'])} thrown away - "
+                           f"{data.rules.waste_pct:g}% x {_aed(sums['out_cost'])} used or thrown away) / {data.days()} days "
                            "x 30.4 days.", kind="wasted stock"),
-        sure=sure, sure_why=f"It was above {WASTE_LIMIT_PCT}% in {_months(lasted)} in a row, up to the latest.",
+        sure=sure, sure_why=f"It was above {data.rules.waste_pct:g}% in {_months(lasted)} in a row, up to the latest.",
         reasons=("More may be ordered or made than is sold.", "It may go off before it can be used."),
         others=("Deliveries may arrive close to their use-by date.",
                 "Some waste may be on purpose, such as a full display until closing."),
@@ -780,7 +817,7 @@ def _add_missing(result, data, item, rows, sums):
     days = len(wrong)
     sure = "high" if days >= 8 else "medium" if days >= 3 else "low"
     months = rows.groupby("month")[["missing_qty", "missing_cost"]].sum().reindex(data.recent, fill_value=0.0)
-    table = months.rename(columns={"missing_qty": "Missing", "missing_cost": "Value missing (AED)"})
+    table = months.rename(columns={"missing_qty": "Missing", "missing_cost": f"Value missing ({unit()})"})
     table.insert(0, "Days that do not add up",
                  [int((wrong["month"] == m).sum()) for m in data.recent])
     table.index = pd.Index([m.strftime("%b %Y") for m in data.recent], name="Month")
@@ -793,7 +830,7 @@ def _add_missing(result, data, item, rows, sums):
              f"{'day' if days == 1 else 'days'} ({sums['missing_qty']:,.2f} missing in total). Expected means "
              f"opening + received - used - thrown away. The latest: {latest}.{more}"),
         evidence=Evidence(
-            table, _month_bars(months, "missing_cost", data.recent, "Value missing (AED)"),
+            table, _month_bars(months, "missing_cost", data.recent, f"Value missing ({unit()})"),
             (("inventory.csv", len(rows)),), _period(data.recent)),
         money=Money(calculate.per_month(sums["missing_cost"], data.days()),
                     f"{sums['missing_qty']:,.2f} missing x its unit cost / {data.days()} days x 30.4 days.",
@@ -810,8 +847,11 @@ def _add_missing(result, data, item, rows, sums):
 # ---- Check 9 ----
 
 def fewer_regulars(data):
-    result = CheckResult(9)
+    result = CheckResult(9, smallest=data.rules.smallest)
     if _cannot_run(result, data, needs_costs=False, months=2 * RECENT_MONTHS, file="customers"):
+        return result
+    if not data.rules.receipts_known:
+        result.not_checked = "needs a receipt or order number for each sale"
         return result
     if "customer_id" not in data.lines:
         result.not_checked = "needs a customer_id column in sales.csv"
@@ -869,7 +909,7 @@ def fewer_regulars(data):
                               f"Compared with {label}."),
             sure=sure, sure_why=why,
             reasons=("Regulars may be going somewhere else.",
-                     "Waiting times, prices or a change in the menu may play a part."),
+                     "Waiting times, prices or a change in what you sell may play a part."),
             others=(SEASONS, "Members may have stopped showing their card, or moved away."),
             check_first=("Ask a few regulars who have not been in lately why.",
                          "Do staff still ask for the loyalty card every time?"),
@@ -908,6 +948,14 @@ def _less_sure_without_costs(sure, why, covers_pct):
         return sure, why
     lower = LEVELS[max(LEVELS.index(sure) - 1, 0)]
     return lower, f"{why} Only {covers_pct:.0f}% of its sales have a cost, so we are less sure."
+
+
+def _less_sure_if_luck(sure, why, old, new):
+    """Low when days differ so much from each other that the fall could be chance. Weekdays are compared like with like."""
+    spread = [(t - t.groupby(t.index.day_of_week).transform("mean")).var() / max(1, len(t)) for t in (old, new)]
+    if old.mean() - new.mean() >= CLEAR_DAY * math.sqrt(sum(spread)):  # also False when there are too few days
+        return sure, why
+    return "low", f"{why} But single days differ so much from each other that this could be chance."
 
 
 def _earlier_periods(data):
@@ -1005,13 +1053,14 @@ def _run_length(flags):
     return count
 
 
-COLUMN_NAMES = {"days": "Days with sales", "net_sales": "Net sales a day (AED)",
-                "gross_profit": "Gross profit a day (AED)", "receipts": "Receipts a day",
-                "spend_per_receipt": "Spending per receipt (AED)", "items_per_receipt": "Items per receipt"}
+def column_names():
+    return {"days": "Days with sales", "net_sales": f"Net sales a day ({unit()})",
+                "gross_profit": f"Gross profit a day ({unit()})", "receipts": "Receipts a day",
+                "spend_per_receipt": f"Spending per receipt ({unit()})", "items_per_receipt": "Items per receipt"}
 
 
 def _shown_months(months, columns):
-    table = months[columns].rename(columns=COLUMN_NAMES)
+    table = months[columns].rename(columns=column_names())
     table.index = pd.Index([m.strftime("%b %Y") for m in months.index], name="Month")
     return table
 
@@ -1043,8 +1092,8 @@ def _day(when):
 
 
 def _aed(value):
-    return f"AED {value:,.0f}"
+    return f"{unit()} {value:,.0f}"
 
 
 def _aed2(value):
-    return f"AED {value:,.2f}"
+    return f"{unit()} {value:,.2f}"

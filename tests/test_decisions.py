@@ -170,6 +170,7 @@ def test_own_sales_without_costs_still_run_the_sales_checks(monkeypatch, log_fil
     own = {"sales": checks.check_sales(raw, {c: c for c in raw.columns})}
     app = open_screen(monkeypatch, "findings", laptop=True, state={"use_own": True, "own": own})
     results = list(app.table[-1].value["Result"])
-    assert results[:3] == ["Not checked: needs item_costs.csv"] * 3
+    assert results[0] == results[2] == "Not checked: needs item_costs.csv"
+    assert "6 whole months" in results[1]  # without costs, check 2 follows sales instead of profit
     assert all(r.startswith("Not checked: needs") for r in results)
     assert "FAKE DATA" not in text(app)

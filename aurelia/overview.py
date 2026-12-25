@@ -1,6 +1,7 @@
 """Filtering and formatting for the screens. All maths stays in calculate.py."""
 
 import math
+from contextvars import ContextVar
 from dataclasses import dataclass
 
 import pandas as pd
@@ -8,6 +9,12 @@ import pandas as pd
 from aurelia import calculate
 
 DASH = "—"  # shown when a figure cannot be calculated
+CURRENCY = ContextVar("currency", default="AED")  # each analysis can set its own
+
+
+def unit():
+    """The currency to write beside an amount. Names in the code such as aed_per_month mean "money"."""
+    return CURRENCY.get()
 
 
 @dataclass
@@ -59,7 +66,7 @@ def product_names(lines, costs):
 
 
 def money(value):
-    return DASH if pd.isna(value) else f"AED {value:,.2f}"
+    return DASH if pd.isna(value) else f"{unit()} {value:,.2f}"
 
 
 def percent(value):
@@ -72,7 +79,7 @@ def number(value, name=""):
         return DASH
     if name.endswith("(%)"):
         return percent(value)
-    whole = float(value).is_integer() and "(AED" not in name
+    whole = float(value).is_integer() and f"({unit()}" not in name
     return f"{value:,.0f}" if whole else f"{value:,.2f}"
 
 

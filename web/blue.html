@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>AURELIA</title>
+<meta name="claude:search" content="An interactive design model of AURELIA, an app that shows where a small business's money goes. A 3D engine has one steel blade for each day of sales. It starts from a black screen, floods it with blue, and lights up the days behind each problem, inefficiency and opportunity. Black, gray and blue. Two example businesses, a café and a flower shop, both fake.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@75..125,400..700&display=swap">
+<style>
+:root{color-scheme:dark;--blue:#1440e6;--deep:#0a1f86;--black:#000;--coal:#17191c;--steel:#33373c;--gray:#a3a9b0;--fog:#dfe3e8;--sky:#8fb0ff}
+*{box-sizing:border-box;min-width:0}
+html{overflow:hidden;background:#000}
+body{margin:0;height:100dvh;overflow:hidden;background:var(--black);color:var(--fog);font:16px/1.5 Saira,system-ui,sans-serif}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;border:0;background:none;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+h1,h2,.brand,.big,dd,.row-money{font-stretch:125%}
+#flood{position:fixed;inset:0;background:radial-gradient(circle at 38% 48%,#2c5cff 0,var(--blue) 26%,var(--deep) 62%,#04092b 100%);clip-path:circle(150% at 38% 48%);transition:clip-path 1.5s cubic-bezier(.7,0,.2,1)}
+body.off #flood{clip-path:circle(0 at 50% 50%)}
+#stage{position:fixed;inset:0 500px 0 0;cursor:grab;touch-action:pan-y}#stage:active{cursor:grabbing}
+#stage canvas{position:absolute;inset:0;display:block}
+#marks span{position:absolute;transform:translate(-50%,-50%);font-size:14px;font-weight:600;color:#fff;pointer-events:none;text-shadow:0 0 6px #04103f;transition:opacity .4s;text-align:center;line-height:1.15;max-width:110px}
+#marks .dim{opacity:.45;font-weight:400}
+header{position:fixed;z-index:3;top:14px;left:30px;display:flex;gap:16px;align-items:center}
+.brand{font-size:22px;font-weight:700;color:#fff}
+.pick{font-size:15px;background:#000;border:0;border-radius:4px;padding:0 12px;min-height:44px;color:var(--fog);cursor:pointer}
+#key{position:fixed;z-index:3;left:30px;top:66px;margin:0;font-size:15px;color:#d5defc;max-width:32ch}
+#read{position:fixed;z-index:3;right:530px;top:22px;color:#fff;pointer-events:none;text-align:right}
+#read b{display:block;font-size:clamp(28px,2.7vw,42px);line-height:1;font-weight:600;font-stretch:125%;font-variant-numeric:tabular-nums}
+#read span{font-size:15px;color:#d5defc}
+nav{position:fixed;z-index:4;left:0;right:500px;bottom:0;height:78px;display:flex;background:#000;overflow-x:auto;scrollbar-width:none}
+nav button{flex:1 0 auto;padding:0 14px;color:var(--gray);font-weight:500;position:relative;transition:color .2s,background .2s}
+nav button::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:var(--steel);transition:background .3s,height .3s}
+nav button:hover{color:#fff}nav button:hover::before{background:var(--gray)}
+nav button[aria-current]{color:#fff;background:var(--coal)}nav button[aria-current]::before{background:#4c7dff;height:9px}
+nav small{font-size:13px;opacity:.75}
+#panel{position:fixed;inset:0 0 0 auto;width:500px;overflow-y:auto;background:var(--coal);padding:32px 36px 60px;scrollbar-width:thin;scrollbar-color:var(--steel) transparent}
+h1{font-size:30px;line-height:1.15;font-weight:600;color:#fff;margin:0 0 12px;text-wrap:balance}
+h2{font-size:18px;font-weight:600;color:#fff;margin:28px 0 8px}
+p{margin:0 0 14px}.lead,.small{color:var(--gray)}.small{font-size:14px}
+ul{margin:0 0 14px;padding-left:20px}li{margin:4px 0}
+.big{font-size:29px;font-weight:600;color:#fff;line-height:1.2}.big small{font-size:15px;font-weight:400;font-stretch:100%;color:var(--gray)}
+.big.down{color:#c3c9d1;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+details{border-top:1px solid var(--steel)}summary{cursor:pointer;padding:12px 0;font-weight:500;color:#fff}
+.gaps{border:0;border-left:0;background:#24282d;padding:0 16px;margin-bottom:20px;font-size:15px}
+.main{background:var(--blue);color:#fff;padding:12px 26px;font-weight:600;clip-path:polygon(0 0,100% 0,100% 65%,calc(100% - 16px) 100%,0 100%);transition:background .2s,padding .2s}
+.main:hover{background:#3b66ff;padding-right:38px}.main:active{background:#fff;color:#000}
+.back{padding:0;margin:-8px 0 6px;color:var(--sky);text-decoration:underline;text-underline-offset:4px}
+.split{margin:0 0 24px}.split div{display:grid;grid-template-columns:1fr auto;row-gap:6px;padding:9px 0}
+.split dd{margin:0;font-weight:600;color:#fff}.split i{grid-column:1/-1;height:16px;width:max(4px,var(--share));background:#777e87}
+.split .wages i{background:#5d646c}.split .bills i{background:#474d54}.split .waste i{background:#9ba1a8}.split .kept i{background:#4c7dff}.split .gross i{background:#dfe3e8}.split .unknown i{background:repeating-linear-gradient(90deg,#9ba1a8 0 5px,transparent 5px 9px)}.split .kept{color:#fff;font-weight:600}
+.stop{background:#000;border-top:5px solid #4c7dff;padding:12px 18px 2px;margin-bottom:14px;font-size:15px}.stop b{color:#fff}.stop p{margin:4px 0 8px}
+.rows{display:grid;gap:3px;margin-bottom:16px}
+.row{display:grid;grid-template-columns:1fr auto;gap:10px 14px;text-align:left;padding:18px;background:#000;transition:background .2s;position:relative}
+.row:hover{background:var(--blue)}.row:hover *{color:#fff}
+.row-title{font-size:18px;font-weight:600;line-height:1.25;color:#fff}.row-money{font-weight:600;color:var(--fog);text-align:right}.row-money small{display:block;font-size:13px;font-weight:400;font-stretch:100%;color:var(--gray)}
+.meter{grid-column:1/-1;height:14px;background:repeating-linear-gradient(90deg,#2b2f34 0 5px,transparent 5px 8px)}
+.meter i{display:block;height:100%;width:var(--share);background:repeating-linear-gradient(90deg,#6d93ff 0 5px,transparent 5px 8px);transition:width .6s}
+.row:hover .meter i{background:repeating-linear-gradient(90deg,#fff 0 5px,transparent 5px 8px)}
+.row-foot{grid-column:1/-1;display:flex;justify-content:space-between;font-size:14px;color:var(--gray)}.row-foot:empty{display:none}.stamp{color:#fff}
+.product{padding:12px 18px}.product[aria-pressed=true]{background:var(--blue)}.product[aria-pressed=true] *{color:#fff}
+.product[aria-pressed=true] .meter i{background:repeating-linear-gradient(90deg,#fff 0 5px,transparent 5px 8px)}
+.sorts{display:flex;flex-wrap:wrap;margin-bottom:14px;background:#000}.sorts button{flex:1 0 auto;padding:0 12px;font-size:15px;color:var(--gray)}.sorts [aria-pressed=true]{background:var(--fog);color:#000;font-weight:600}
+.bars{display:grid;gap:5px;margin-bottom:18px}.bars div{display:grid;grid-template-columns:104px 1fr 74px;gap:10px;align-items:center;font-size:15px}
+.bars i{height:26px;width:var(--share);background:#4a5057;transform-origin:left;animation:grow .5s calc(var(--i)*70ms) cubic-bezier(.2,.9,.3,1) backwards}.bars .on i{background:#4c7dff}.bars b{text-align:right;color:#fff;font-weight:600}
+@keyframes grow{from{transform:scaleX(0)}}
+.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:14px;margin-bottom:10px}th,td{text-align:left;padding:7px 14px 7px 0;border-bottom:1px solid var(--steel);vertical-align:top}
+.act,.lab{background:#000;padding:4px 22px 12px;margin:20px 0 18px}
+.choose{display:flex;gap:8px;margin-bottom:12px}.choose button:not(.main),[data-clear]{background:var(--steel);padding:0 26px;font-weight:600}.choose button:not(.main):hover,[data-clear]:hover{background:#555b62}
+.choose [aria-pressed=true],.choose button:not(.main)[aria-pressed=true]{background:#fff;color:#000}
+.lab label{display:flex;justify-content:space-between;margin-top:14px;font-weight:500}.lab select{width:100%;min-height:44px;background:var(--coal);border:1px solid #6a7078;padding:0 12px;margin-top:6px}
+.lab input{width:100%;height:44px;margin:0;accent-color:#4c7dff}#out-money{margin:12px 0 6px}
+.progress{display:flex;gap:4px;margin-bottom:20px}.progress i{flex:1;height:40px;background:var(--steel);transform:skewX(-14deg)}.progress .Approved{background:#4c7dff}.progress .Rejected{background:var(--fog)}
+#tip{position:fixed;z-index:6;pointer-events:none;background:#000;color:#fff;padding:7px 13px;font-size:15px;opacity:0;transition:opacity .12s;max-width:260px}
+/* the start screen */
+#start{position:fixed;inset:0;z-index:10;display:grid;pointer-events:none;color:#fff;text-align:center;justify-items:center}
+#start>*{grid-area:1/1}
+#start h1{align-self:start;margin-top:7vh;font-size:clamp(42px,8vw,104px);font-weight:700;line-height:1}
+#go{align-self:center;pointer-events:auto;width:168px;height:168px;border-radius:50%;font-weight:600;font-size:21px;line-height:1.15;color:#fff;background:radial-gradient(circle at 50% 30%,#3a3e44,#131517 72%);box-shadow:0 0 0 7px #000,0 0 0 10px #596069,0 0 0 11px #000,0 0 60px #1440e680;transition:transform .15s,box-shadow .4s}
+#go:hover{box-shadow:0 0 0 7px #000,0 0 0 10px #4c7dff,0 0 0 11px #000,0 0 110px #2c5cff}#go:active{transform:scale(.93)}
+#go i{display:block;width:34px;height:6px;margin:0 auto 12px;background:#596069;transition:.3s}#go:hover i,#go:disabled i{background:#4c7dff}
+#foot{align-self:end;margin:0 16px 5vh}#say{margin:0 auto 8px;font-size:18px;max-width:40ch;min-height:3em;color:var(--fog)}
+#foot fieldset{border:0;margin:0;padding:0;pointer-events:auto}#foot legend{font-size:15px;color:var(--gray);padding:0;margin:0 auto 8px}
+#foot label{display:inline-flex;align-items:center;min-height:44px;padding:0 22px;background:var(--coal);color:var(--gray);font-weight:600;cursor:pointer;border-top:5px solid var(--steel)}
+#foot input{position:absolute;opacity:0}#foot label:has(:checked){color:#fff;border-color:#4c7dff}#foot label:has(:focus-visible){outline:2px solid #fff;outline-offset:2px}
+#mute{pointer-events:auto;align-self:start;justify-self:end;margin:18px;padding:0 14px;color:var(--gray)}
+body.off #panel,body.off nav,body.off header,body.off #key,body.off #read{opacity:0;visibility:hidden}body.off #panel{transform:translateX(100%)}body.off nav{transform:translateY(100%)}
+#panel,nav,header,#key,#read{transition:transform .8s .5s cubic-bezier(.2,.9,.25,1),opacity .6s .6s}
+body.off #stage{right:0}body:not(.off) #start{display:none}
+body.boom{animation:boom .5s}@keyframes boom{0%{transform:scale(1)}18%{transform:scale(1.025) translateY(5px)}45%{transform:scale(.996) translateY(-3px)}100%{transform:none}}
+@media(max-width:1220px){#panel{width:420px;padding-inline:26px}#stage,nav{right:420px}#read{right:450px}}
+@media(max-width:1130px){#read{display:none}}
+@media(max-width:900px){
+ #stage{inset:0 0 auto 0;height:46dvh}body.off #stage{height:100dvh}#flood{clip-path:circle(150% at 50% 22%)}
+ #panel{inset:46dvh 0 60px 0;width:auto;padding:22px 20px 40px}body.off #panel{transform:translateY(100%)}
+ nav{right:0;height:60px}header{top:6px;left:16px;gap:10px;right:16px}.brand{font-size:18px}.pick{font-size:14px;padding:0 8px}
+ #key{left:16px;right:16px;top:calc(46dvh - 48px);font-size:13px;text-align:center;max-width:none}#read{display:none}h1{font-size:25px}#marks span{font-size:13px;max-width:82px}#marks .dim,#marks .low{display:none}.bars div{grid-template-columns:90px 1fr 66px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#mine{pointer-events:auto;background:#fff;color:#000;border-radius:3px;padding:0 26px;min-height:50px;font-weight:700;margin:0 auto 14px;display:block}#mine:hover{background:var(--sky)}#mine[hidden]{display:none}
+:root{--o-page:#0b0c0e;--o-card:var(--coal);--o-ink:#fff;--o-soft:var(--gray);--o-line:var(--steel);--o-main:var(--blue);--o-main-ink:#fff;--o-mark:#4c7dff;--o-warn:#2a2410;--o-r:4px;--o-r2:4px;--o-title:inherit}
+</style><link rel="stylesheet" href="own.css"></head>
+<body class="off">
+<div id="flood"></div>
+<div id="stage" role="img" aria-label="A 3D engine with one blade for each day of sales. The same figures are written in the panel."><div id="marks"></div></div>
+<header><span class="brand">AURELIA</span><select class="pick" id="pick" aria-label="Business"></select></header>
+<p id="key"></p><div id="read"><b id="num"></b><span id="numtext"></span></div>
+<nav aria-label="Sections"></nav>
+<main id="panel" tabindex="-1"></main>
+<div id="tip"></div>
+<div id="start"><h1>AURELIA</h1><button id="mute" aria-pressed="false">Sound is on</button><button id="go"><i></i><span>Start engine</span></button><div id="foot"><p id="say" role="status">See where any business's money really goes.</p><button id="mine" hidden>Use my own files</button><fieldset id="choose"><legend>Or try an invented business</legend></fieldset></div></div>
+<script src="cafe.js"></script><script src="flowers.js"></script><script src="core.js"></script><script src="own.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const { aed, esc } = Aurelia;
+const $ = s => document.querySelector(s), stage = $("#stage"), marks = $("#marks"), tip = $("#tip");
+const calm = matchMedia("(prefers-reduced-motion:reduce)").matches, TAU = Math.PI * 2;
+const MOST = 1500; // the most days shown as blades: about four years
+let D, days, n, topDay, first, span, wide, cut = 0;
+const HUB = 1.55, LONG = 3.6;
+const nice = d => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+
+let gl = null, scene, cam, mesh, rig, ring, core, W = 1, H = 1;
+const blades = [];
+// Loads the chosen business: one blade for each day of sales.
+function load() {
+  D = Aurelia.D; days = D.days.slice(-MOST); n = days.length; first = Date.parse(days[0][0]); span = (Date.parse(D.to) - first) / 864e5 + 1;
+  // A few extreme days would make all the others look tiny, so those are cut short, and the caption says so.
+  const s = days.map(d => d[1]).sort((a, b) => a - b), high = s[Math.floor(n * .97)] * 1.15;
+  topDay = Math.max(.01, high > 0 && s[n - 1] > high * 1.5 ? high : s[n - 1]); cut = s.filter(v => v > topDay).length;
+  wide = Math.min(.036, TAU * HUB / span * 1.25);
+  blades.length = Math.min(blades.length, n);
+  while (blades.length < n) blades.push({ a: 0, ta: 0, l: .02, tl: .02, y: 0, ty: 0, w: .03, tw: .03, c: [.2, .21, .23], tc: [.2, .21, .23], tip: "" });
+  days.forEach(([d, net, gross], i) => Object.assign(blades[i], { d, net, gross }));
+  if (mesh) mesh.count = n;
+  if (mode === "off") blades.forEach(b => { b.a = b.ta = angle(b.d); b.tl = .55; });
+}
+const GRAY = [.16, .18, .21], WHITE = [1.5, 1.55, 1.65], DIM = [.055, .075, .16], LIGHT = [.3, .33, .38];
+
+function build() {
+  if (!window.THREE) return;
+  try { gl = new THREE.WebGLRenderer({ antialias: true, alpha: true }); } catch { return; }
+  gl.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); stage.prepend(gl.domElement);
+  scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(36, 1, .1, 100); rig = new THREE.Group(); scene.add(rig);
+  scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x0a1a66, .75));
+  const key = new THREE.DirectionalLight(0xffffff, 1.5); key.position.set(-5, 9, 4); scene.add(key);
+  const side = new THREE.DirectionalLight(0x7ea2ff, 1.1); side.position.set(8, 3, -6); scene.add(side);
+  const g = new THREE.BoxGeometry(1, .34, 1); g.translate(.5, 0, 0);
+  { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const out = p.getX(i) > .5; p.setY(i, p.getY(i) * (out ? .55 : 1)); p.setZ(i, p.getZ(i) * (out ? 1.7 : .8)); } g.computeVertexNormals(); }
+  mesh = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ metalness: .1, roughness: .7 }), MOST);
+  mesh.frustumCulled = false; for (let i = 0; i < MOST; i++) mesh.setColorAt(i, new THREE.Color(.2, .2, .2)); rig.add(mesh);
+  const steel = new THREE.MeshStandardMaterial({ color: 0x24272b, metalness: .7, roughness: .3 }), black = new THREE.MeshStandardMaterial({ color: 0x08090a, metalness: .5, roughness: .25 });
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.58, .62, 96), black); rig.add(hub);
+  [[1.5, .07, .3], [1.12, .035, .33], [.8, .035, .33]].forEach(([r, t, y]) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, t, 16, 120), steel); m.rotation.x = Math.PI / 2; m.position.y = y; rig.add(m); });
+  core = new THREE.Mesh(new THREE.CylinderGeometry(.62, .62, .1, 72), new THREE.MeshBasicMaterial({ color: 0x101820 })); core.position.y = .32; rig.add(core);
+  ring = new THREE.Mesh(new THREE.TorusGeometry(HUB + LONG + .32, .045, 12, 220), steel); ring.rotation.x = Math.PI / 2; rig.add(ring);
+}
+let mode = "off", yaw = 0, tilt = .95, drag = null, speed = .02, fast = 0, labels = [], lit = 0, zoom = 1;
+const angle = d => (Date.parse(d) - first) / 864e5 / span * TAU;
+build(); load();
+
+const steel = q => [.05 + q * .3, .055 + q * .32, .065 + q * .36]; // busier days are lighter
+// Every blade is one day. Its length is that day's sales.
+function byDay(test, lead) {
+  blades.forEach(b => {
+    const on = test && test(b.d);
+    b.ta = angle(b.d); b.tl = Math.min(1, b.net / topDay) * LONG; b.tw = wide; b.ty = on ? .5 : 0; b.tc = !test ? steel(Math.min(1, b.net / topDay)) : on ? WHITE : DIM;
+    b.tip = `${nice(b.d)}: ${aed(b.net)} of sales`;
+  });
+  const months = D.months.filter(m => m.ym >= days[0][0].slice(0, 7)), every = Math.ceil(months.length / 12);
+  labels = months.map((m, i) => ({ a: angle(m.ym + "-15"), text: months.length > 12 && (!i || m.m === "Jan") ? `${m.m} ${m.ym.slice(0, 4)}` : m.m, dim: lead && !Aurelia.recent(m.ym), low: i % every > 0 }));
+}
+// The same blades shared between products: more blades mean more gross profit, longer blades mean more is kept of each sale.
+function byProduct(all, chosen) {
+  const order = all.filter(p => p.gross > 0);
+  const sum = order.reduce((a, p) => a + p.gross, 0), raw = order.map(p => p.gross / sum * n), c = raw.map(Math.floor);
+  raw.map((r, i) => [r - c[i], i]).sort((a, b) => b[0] - a[0]).slice(0, n - c.reduce((a, b) => a + b, 0)).forEach(([, i]) => c[i]++);
+  let k = 0, a = 0; labels = []; const gap = .07, room = TAU - gap * order.length;
+  order.forEach((p, j) => {
+    const part = c[j] / n * room, on = chosen.includes(p.name);
+    labels.push({ a: a + part / 2, text: p.name, dim: chosen.length && !on, low: !on && c[j] < 18 });
+    for (let i = 0; i < c[j]; i++, k++) Object.assign(blades[k], { ta: a + (i + .5) / c[j] * part, tl: p.margin / 100 * LONG * 1.15, tw: wide, ty: on ? .5 : 0, tc: on ? WHITE : chosen.length ? DIM : j % 2 ? GRAY : LIGHT, tip: `${p.name}: gross profit ${aed(p.gross)}, keeps ${p.margin.toFixed(1)}% of each sale` });
+    a += part + gap;
+  });
+}
+function show(v, text, money = true) {
+  const from = lit, t0 = performance.now(); lit = v; $("#numtext").textContent = text;
+  const step = t => { if (lit !== v) return; const q = calm ? 1 : Math.min(1, (t - t0) / 900), e = 1 - (1 - q) ** 3, x = from + (v - from) * e; $("#num").textContent = money ? aed(x) : Math.round(x); if (q < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function arrange(st) {
+  mode = "on"; const f = Aurelia.byKey[st.finding], key = $("#key");
+  if (st.layout === "products" && D.products.some(p => p.gross > 0)) {
+    byProduct(st.order, st.lit); const none = D.products.filter(p => p.gross === null).map(p => p.name).slice(0, 5); key.textContent = `More blades mean more gross profit. Longer blades mean more is kept of each sale.${none.length ? ` ${none.join(", ")} left out: the cost is missing.` : ""}`;
+    const p = st.lit.length === 1 && D.products.find(x => x.name === st.lit[0]);
+    p && p.gross !== null ? show(p.gross, `gross profit from ${p.name}, ${Aurelia.period()}`) : show(D.total.gross_profit, `gross profit from all products, ${Aurelia.period()}`);
+  } else if (f) {
+    const test = Aurelia.isDay(f); byDay(test, true);
+    const count = days.filter(d => test(d[0])).length;
+    key.textContent = `The ${count} raised white blades are the days this finding is about.`; show(f.aed, `a month${f.estimate ? ", an estimate" : ""}`);
+  } else {
+    byDay(null); key.textContent = `Each blade is one day of sales. Longer means more. ${cut ? `The ${cut} busiest days are cut short to fit.` : "Gaps are days with no sales."} Drag to turn it.`;
+    st.view !== "home" ? show(D.total.net_sales, `sales without VAT, ${Aurelia.period()}`) : Aurelia.complete() ? show(D.operating.operating_profit, `left for the owner, ${Aurelia.period()}`) : !Aurelia.priced() ? show(D.total.net_sales, "sales. Profit needs the cost of each product") : show(D.total.gross_profit, "gross profit, before rent, wages and other bills");
+  }
+  marks.innerHTML = labels.map(l => `<span class="${l.dim ? "dim" : ""} ${l.low ? "low" : ""}">${esc(l.text)}</span>`).join("");
+}
+
+function size() {
+  const r = stage.getBoundingClientRect(); W = r.width; H = r.height; if (!gl) return;
+  gl.setSize(W, H); cam.aspect = W / H; zoom = Math.max(1, 1.1 / cam.aspect) * (W < 600 ? 1.12 : 1); cam.updateProjectionMatrix();
+}
+const sizer = new ResizeObserver(size); sizer.observe(stage); size();
+
+const M = gl && new THREE.Matrix4(), P = gl && new THREE.Vector3(), Q = gl && new THREE.Quaternion(), S = gl && new THREE.Vector3(), E = gl && new THREE.Euler(0, 0, 0, "YXZ"), C = gl && new THREE.Color();
+let last = performance.now();
+function frame(t) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.1, (t - last) / 1000), k = calm ? 1 : 1 - Math.exp(-dt * 5); last = t;
+  fast += ((mode === "spin" ? 9 : 0) - fast) * Math.min(1, dt * (mode === "spin" ? 1.6 : 2.6));
+  if (!drag && !calm) yaw += (speed + fast) * dt;
+  const far = (mode === "on" ? 20.4 : 17.5) * zoom, want = mode === "off" ? 1.18 : tilt;
+  cam.userData.t = cam.userData.t === undefined ? want : cam.userData.t + (want - cam.userData.t) * k; cam.userData.f = cam.userData.f === undefined ? far : cam.userData.f + (far - cam.userData.f) * k;
+  cam.position.set(0, Math.sin(cam.userData.t) * cam.userData.f, Math.cos(cam.userData.t) * cam.userData.f); cam.lookAt(0, 0, mode === "on" ? (W > 600 ? .95 : .85) : 0);
+  rig.rotation.y = yaw;
+  blades.forEach((b, i) => {
+    let da = (b.ta - b.a); b.a += da * k; b.l += (b.tl - b.l) * k; b.y += (b.ty - b.y) * k; b.w += (b.tw - b.w) * k;
+    for (let j = 0; j < 3; j++) b.c[j] += (b.tc[j] - b.c[j]) * k;
+    P.set(Math.cos(b.a) * HUB, b.y, Math.sin(b.a) * HUB); E.set(.62, -b.a, 0); Q.setFromEuler(E); S.set(Math.max(.01, b.l), 1, b.w);
+    mesh.setMatrixAt(i, M.compose(P, Q, S)); mesh.setColorAt(i, C.setRGB(b.c[0], b.c[1], b.c[2]));
+  });
+  mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true;
+  core.material.color.setRGB(.08 + (mode !== "off") * .22, .12 + (mode !== "off") * .4, .2 + (mode !== "off") * .8);
+  gl.render(scene, cam);
+  const spans = marks.children;
+  labels.forEach((l, i) => {
+    if (!spans[i]) return;
+    const r = HUB + LONG + (labels.length > 11 ? .95 : .8); P.set(Math.cos(l.a) * r, .1, Math.sin(l.a) * r).applyMatrix4(rig.matrixWorld).project(cam);
+    spans[i].style.left = Math.max(44, Math.min(W - 44, (P.x + 1) / 2 * W)) + "px"; spans[i].style.top = (1 - P.y) / 2 * H + "px";
+  });
+}
+if (gl) requestAnimationFrame(frame);
+else { const p = document.createElement("p"); p.style.cssText = "position:absolute;top:45%;left:10%;right:10%;text-align:center"; p.textContent = "This browser cannot draw the 3D engine. Everything in the panel still works."; stage.append(p); }
+
+// Turn it by dragging. Point at a blade to read its day.
+stage.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, yaw, tilt }; stage.setPointerCapture(e.pointerId); });
+stage.addEventListener("pointerup", () => { drag = null; }); stage.addEventListener("pointercancel", () => { drag = null; });
+stage.addEventListener("pointermove", e => {
+  if (drag) { yaw = drag.yaw + (e.clientX - drag.x) * .006; tilt = Math.max(.35, Math.min(1.45, drag.tilt + (e.clientY - drag.y) * .004)); }
+  if (!gl || mode !== "on") return;
+  const r = stage.getBoundingClientRect(), ray = new THREE.Raycaster(); ray.setFromCamera({ x: (e.clientX - r.left) / r.width * 2 - 1, y: 1 - (e.clientY - r.top) / r.height * 2 }, cam);
+  const hit = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3()); let best = null;
+  if (hit) {
+    rig.worldToLocal(hit); const q = Math.hypot(hit.x, hit.z), a = (Math.atan2(hit.z, hit.x) + TAU) % TAU; let near = .03;
+    if (q > HUB && q < HUB + LONG + .3) for (const b of blades) { const m = Math.abs(b.a - a); if (m < near && q < HUB + b.l + .4) { near = m; best = b; } }
+  }
+  tip.style.opacity = best ? 1 : 0;
+  if (best) { tip.textContent = best.tip; tip.style.left = Math.min(innerWidth - 270, e.clientX + 16) + "px"; tip.style.top = e.clientY + 18 + "px"; }
+});
+stage.addEventListener("pointerleave", () => { tip.style.opacity = 0; });
+
+// A low rumble that rises, then one deep hit. Made here, no sound file.
+let sound = true;
+$("#mute").addEventListener("click", () => { sound = !sound; $("#mute").textContent = sound ? "Sound is on" : "Sound is off"; $("#mute").setAttribute("aria-pressed", !sound); });
+function rumble() {
+  if (!sound) return;
+  try {
+    const a = new (window.AudioContext || window.webkitAudioContext)(), t = a.currentTime, out = a.createGain(); out.gain.value = .5; out.connect(a.destination);
+    const tone = (type, f0, f1, s, len, vol) => { const o = a.createOscillator(), g = a.createGain(), l = a.createBiquadFilter(); l.type = "lowpass"; l.frequency.value = 420; o.type = type; o.frequency.setValueAtTime(f0, t + s); o.frequency.exponentialRampToValueAtTime(f1, t + s + len); g.gain.setValueAtTime(.0001, t + s); g.gain.exponentialRampToValueAtTime(vol, t + s + Math.min(.12, len / 3)); g.gain.exponentialRampToValueAtTime(.0001, t + s + len); o.connect(l).connect(g).connect(out); o.start(t + s); o.stop(t + s + len + .05); };
+    tone("sawtooth", 32, 130, 0, 2.7, .3); tone("triangle", 48, 190, .2, 2.5, .25); tone("sine", 120, 28, 2.6, 1.6, 1);
+  } catch { /* no sound on this device */ }
+}
+// The start screen and the business switcher are shared by both looks: see own.js.
+let app = null;
+Own.setup({ load, change: id => app.change(id) });
+const wait = ms => new Promise(r => setTimeout(r, calm ? 0 : ms));
+$("#go").addEventListener("click", async () => {
+  const say = $("#say"); $("#go").disabled = true; $("#choose").disabled = $("#mine").disabled = true; $("#go span").textContent = "Starting"; rumble(); mode = "spin";
+  blades.forEach(b => { b.tl = Math.min(1, b.net / topDay) * LONG; b.tc = GRAY; });
+  say.textContent = D.used.length === 1 ? "Checking the file first." : `Checking the ${D.used.length} files first.`; await wait(1100);
+  say.textContent = D.warnings.length ? `${D.warnings.length} ${D.warnings.length === 1 ? "gap" : "gaps"} found in the records. Listed inside.` : "No gaps found in the records."; await wait(1500);
+  document.body.classList.remove("off"); document.body.classList.add("boom"); size();
+  app = Aurelia.start({ panel: $("#panel"), nav: $("nav"), key: "aurelia-blue", onChange: arrange });
+  $("#panel").focus({ preventScroll: true });
+});
+}
+</script></body></html>

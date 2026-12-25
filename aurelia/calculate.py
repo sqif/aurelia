@@ -138,9 +138,9 @@ def missing_margin_per_month(figures, target_pct, days):
     return per_month(figures["costed_net_sales"] * target_pct / 100 - figures["gross_profit"], days)
 
 
-def profit_fall_per_month(day_before, day_now, weekdays):
-    """Check 2: the fall in gross profit on an average day, times the days open in a month."""
-    return (day_before["gross_profit"] - day_now["gross_profit"]) * open_days_per_month(weekdays)
+def fall_per_month(before, now, weekdays):
+    """Check 2: the fall on an average day, times the days open in a month."""
+    return (before - now) * open_days_per_month(weekdays)
 
 
 def cost_rise_per_month(cost_rise, price_rise, items, days):
@@ -233,8 +233,11 @@ class RunningCosts:
     A day whose figure is unknown is empty, never 0. self.reasons says why, for each day.
     """
 
-    def __init__(self, lines, expenses=None, inventory=None, shifts=None):
-        """expenses, inventory and shifts are the results from checks.py, or None for no file."""
+    def __init__(self, lines, expenses=None, inventory=None, shifts=None, none=()):
+        """expenses, inventory and shifts are the results from checks.py, or None for no file.
+
+        none names the costs the owner says the business does not have: those are a real 0.
+        """
         sold = lines["sold_at"].dt.normalize()
         self.days = pd.date_range(sold.min(), sold.max(), name="day")
         self.sold_days = pd.DatetimeIndex(sold.unique()).sort_values()
@@ -243,6 +246,8 @@ class RunningCosts:
         for column, result, name, fill in (("expenses", expenses, "expenses.csv", self._expenses),
                                            ("wages", shifts, "staff_shifts.csv", self._wages),
                                            ("waste", inventory, "inventory.csv", self._waste)):
+            if column in none:
+                continue
             if result is None or not result.can_continue:
                 self._gap(column, f"{name} is missing", self.days)
                 continue

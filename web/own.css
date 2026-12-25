@@ -1,0 +1,42 @@
+/* The "load your own files" screen. Each look sets the --o- colours and corners. */
+#own{width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;background:var(--o-page);color:var(--o-ink);overflow-y:auto;font:inherit}
+.o-page{position:relative;max-width:1080px;margin:0 auto;padding:40px 28px 0;min-height:100%;display:flex;flex-direction:column}
+#own h1{font-family:var(--o-title);font-size:clamp(28px,4vw,44px);line-height:1.12;margin:0 110px 12px 0;text-align:left}
+#own h2{font-family:var(--o-title);font-size:20px;margin:36px 0 12px}
+#own h3{font-size:17px;font-weight:600;line-height:1.3;margin:0 0 4px}
+.main+details{margin-top:22px}
+.o-lead{max-width:66ch;margin:0 0 22px;color:var(--o-soft)}
+#own button{border:1.5px solid var(--o-line);border-radius:var(--o-r2);min-height:44px;padding:0 18px;font-weight:500;background:none;color:inherit}
+#own button:hover:not(:disabled){border-color:var(--o-ink)}
+#own .o-close{position:absolute;top:36px;right:28px}
+#own .o-main{background:var(--o-main);color:var(--o-main-ink);border-color:var(--o-main);padding:0 30px;min-height:54px;font-weight:600;font-size:17px}
+#own .o-main:disabled{opacity:.45;cursor:default}
+.o-drop{display:grid;gap:4px;place-content:center;text-align:center;min-height:132px;padding:20px;border:2.5px dashed var(--o-soft);border-radius:var(--o-r2);cursor:pointer;transition:background .15s,border-color .15s}
+.o-drop b{font-size:20px;font-weight:600}.o-drop span{color:var(--o-soft);font-size:15px}
+.o-drop:hover,.o-drop.over{border-color:var(--o-mark);background:var(--o-card)}
+.o-drop input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}.o-drop:focus-within{outline:3px solid var(--o-mark);outline-offset:3px}
+.o-slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:22px;align-items:start}
+.o-slot{border:1.5px dashed var(--o-line);border-radius:var(--o-r);padding:16px 18px}
+.o-slot>p{margin:0;font-size:15px;color:var(--o-soft)}
+.o-slot.full,.o-slot.wait{background:var(--o-card);border-style:solid;border-color:transparent}
+.o-slot.full{box-shadow:inset 0 6px 0 var(--o-mark)}
+.o-slot.wait{background:var(--o-warn)}
+.o-stray{display:grid;gap:10px;margin-top:18px}.o-stray .o-file{background:var(--o-warn);border-radius:var(--o-r);padding:14px 18px}
+.o-file{padding-top:8px;overflow-wrap:anywhere}.o-file+.o-file{border-top:1px solid var(--o-line);margin-top:12px}
+.o-file>b{font-weight:500;display:block}.o-file>span{font-size:14px;color:var(--o-soft)}.o-file p{margin:6px 0;font-size:15px}
+.o-need{font-weight:600}
+#own details{border:0;padding:0}#own summary{padding:10px 0;font-weight:500;cursor:pointer}
+#own select,#own input:not([type=checkbox]):not([type=file]){display:block;width:100%;min-height:44px;margin-top:4px;padding:0 12px;border:1.5px solid var(--o-line);border-radius:calc(var(--o-r)*.6);background:var(--o-page);color:inherit;font:inherit;font-weight:400}
+#own option{background:var(--o-page);color:var(--o-ink)}
+#own ::placeholder{color:var(--o-soft);opacity:1}
+.o-grid{display:grid;gap:12px;padding-bottom:10px}
+.o-grid label,.o-row label,.o-about label{font-size:14px;font-weight:500;display:block}.o-grid small{display:block;font-weight:400;font-size:13px;color:var(--o-soft);margin-top:3px;min-height:1em}
+.o-grid .o-need select{border-color:var(--o-mark);border-width:3px}
+.o-row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:4px}.o-row label{flex:1 1 190px}
+.o-about{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;align-items:end;margin-bottom:14px}
+.o-tick{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer}.o-tick input{width:22px;height:22px;flex:none;accent-color:var(--o-mark)}
+.o-limits p{color:var(--o-soft);margin:0 0 12px}
+.o-foot{position:sticky;bottom:0;margin-top:auto;padding:18px 0 22px;background:var(--o-page);display:flex;gap:18px;align-items:center;justify-content:space-between}
+.o-foot p{margin:0;flex:1}.o-ask{background:var(--o-warn);border-radius:var(--o-r);padding:16px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;width:100%}.o-ask p{flex:1 1 320px}
+#own .o-ask button{background:var(--o-main);color:var(--o-main-ink);border-color:var(--o-main)}
+@media(max-width:600px){.o-page{padding:22px 16px 0}#own .o-close{top:18px;right:16px}.o-foot{flex-direction:column;align-items:stretch;gap:10px;padding:12px 0 16px}}
