@@ -36,7 +36,6 @@ QUANTITIES = [1, 1, 2, 2, 3, 3, 4, 5]
 
 DAY_FACTOR = {0: 1.02, 1: 1.04, 2: 1.02, 3: 0.70, 4: 0.98, 5: 0.46, 6: 0.42}  # Thursday (3) is the weak day
 HOURS = {8: 5, 9: 9, 10: 11, 11: 11, 12: 9, 13: 10, 14: 11, 15: 11, 16: 10, 17: 7, 18: 4, 19: 2}
-SYSTEM_DOWN = {date(2026, 5, 18), date(2026, 5, 19)}  # no orders were recorded
 
 rng = random.Random(SEED)
 
@@ -60,8 +59,6 @@ def make_orders(busy):
     rows, units, number = [], defaultdict(Counter), 100000
     ordered = {code: p[4] for code, p in PRODUCTS.items()}
     for day in days():
-        if day in SYSTEM_DOWN:
-            continue
         month_end = (day + timedelta(days=3)).month != day.month
         base = 98 * DAY_FACTOR[day.weekday()] * (1 + 0.012 * (day.month - 1)) * busy[day]
         for clock in sorted(time(pick(HOURS), rng.randint(0, 59)) for _ in range(round(base))):
@@ -74,8 +71,6 @@ def make_orders(busy):
                 rows.append([number, datetime.combine(day, clock).strftime("%Y-%m-%d %H:%M"), code, PRODUCTS[code][0],
                              quantity, f"{price:.2f}", account])
                 units[day][code] += quantity
-    for row in rng.sample(rows, 24):
-        rows.append(list(row))  # exported twice
     return rows, units, accounts
 
 
@@ -117,7 +112,7 @@ def make_warehouse(units):
             continue
         for code in DEVICES:
             sold = week[code]
-            share = rng.uniform(0.15, 0.20) if code == "HV11" and day >= date(2026, 6, 1) else rng.uniform(0.004, 0.012)
+            share = rng.uniform(0.18, 0.23) if code == "HV11" and day >= date(2026, 6, 1) else rng.uniform(0.004, 0.012)
             damaged = round(sold * share / (1 - share))
             opening = stock[code]
             received = max(0, round(sold * 1.15 + damaged + 12 - opening))

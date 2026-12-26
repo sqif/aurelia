@@ -161,6 +161,7 @@ def test_codes_are_not_taken_for_numbers():
 def test_the_technology_company_is_labelled_fake_and_shows_different_problems():
     import make_examples
     made = make_examples.example(sample.TECH, "Halvora", "technology company", "USD", 0, make_examples.TECH_TOLD, **make_examples.TECH_LIMITS)
-    assert made["fake"] and made["operating"]["operating_profit"] == 3392576.60  # worked out again without the app's code
+    assert not made["warnings"]  # the main demo has no gaps in its data
+    assert made["fake"] and made["operating"]["operating_profit"] == 3483166.48  # worked out again without the app's code
     assert {f["key"].split(":")[0] for f in made["findings"]} >= {"low_margin", "rising_cost", "weak_day", "dear_day", "overstaffed", "waste", "fewer_regulars"}
     assert "VAT" not in str(made["findings"])

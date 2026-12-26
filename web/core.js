@@ -96,6 +96,9 @@ window.Aurelia = (() => {
       opportunities: n => [`${COUNT[n] || n} chance${n === 1 ? "" : "s"} to earn more`, n ? "Popular products that keep too little of each sale." : "No popular product keeps too little of each sale, or its cost is not known."],
     };
 
+    // The way to the other look. It starts the page again, so it is not offered while an owner's own files are loaded.
+    const other = () => { const b = document.body.dataset; return b.other && !ALL.own ? `<p class="small">You are using the ${esc(b.look.toLowerCase())} look. <a href="${esc(b.address)}">Try the ${esc(b.other.toLowerCase())} look</a></p>` : ""; };
+
     function home() {
       const o = D.operating, t = D.total, full = complete();
       const whole = Math.max(1e-9, t.net_sales, ...parts().map(p => p[1]));  // a cost bigger than all sales still fits
@@ -107,7 +110,7 @@ window.Aurelia = (() => {
         ${full ? "" : `<div class="stop"><b>What is left for the owner cannot be shown yet</b><p>Some records are missing, and AURELIA does not guess:</p>${list(D.missing.map(([why, days]) => `${why} (${days} ${days === 1 ? "day" : "days"})`))}${D.fake ? "" : `<p><button class="main" data-more-files>Add what is missing</button></p>`}</div>`}
         ${gaps()}
         <dl class="split">${parts().map(([n, v, c]) => `<div class="${c}" style="--share:${(v / whole * 100).toFixed(1)}%"><dt>${n}</dt><dd>${aed(v)}</dd><i></i></div>`).join("")}</dl>
-        ${D.findings.length ? `<button class="main" data-finding="${esc(D.findings[0].key)}">Show me what to look at first</button>` : `<p>No problem of ${aed(D.rules.smallest)} a month or more was found.</p>`}${told()}${checked()}`;
+        ${D.findings.length ? `<button class="main" data-finding="${esc(D.findings[0].key)}">Show me what to look at first</button>` : `<p>No problem of ${aed(D.rules.smallest)} a month or more was found.</p>`}${told()}${checked()}${other()}`;
     }
 
     function findings(view) {

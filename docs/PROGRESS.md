@@ -1,7 +1,7 @@
 # Progress
 
 **Now:** AURELIA works for any business, in the new design, on the branch `any-business`. **The website has not been published.** Fair scores stay **5 of 11** on the café and **3 of 7** on the flower shop. **No real AI has been tried yet.**
-**Next:** my choice of look (cream, blue or mixed), then move the decision log and Ask AURELIA into the new design. `PUBLISH.md` still describes Streamlit, which I turned down, so it must be rewritten before publishing.
+**Next:** move the decision log and Ask AURELIA into the new design. `PUBLISH.md` still describes Streamlit, which I turned down, so it must be rewritten before publishing.
 
 **Only I can do:** run the newcomer test and practise the demo (`DEMO.md`), and try a real AI if I want to pay for it.
 
@@ -28,7 +28,8 @@
 - My decisions: keep the general version and the opening, make adding files very easy, let owners add as much extra information as they like, a made-up technology company as the main demo (not Microsoft: invented figures under a real name could mislead), a way back to the opening, and a third look that mixes cream and blue.
 - Claude's choices: the name Halvora, reading .xlsx with Python's own tools (no add-on), and the rule for "moves together with sales": at least 40 shared days, after taking out what is usual for the weekday and month, and a link of 0.35 or more.
 - A file always wins over what was typed. The goal, the special days and the note change no figure.
-- The demo has a false alarm (Fridays 09:00 to 10:00) and a miss (discounts). Both are written in its answer file.
+- My decisions after seeing it: the mixed look opens first and cream is the second look, with a calmer navy instead of the bright blue. The two gaps in the demo company's data were removed. The café and the flower shop keep theirs.
+- The demo misses the discounts and shows a normal quiet Sunday as a problem. Both are written in its answer file.
 
 ## Any business (step 11)
 - My decisions: no Streamlit, a modern look, and useful for any business, not only cafés. The café-only design is kept, so I can switch back.

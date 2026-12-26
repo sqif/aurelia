@@ -85,7 +85,7 @@ missing, and blocks numbers our code did not calculate) are built and tested wit
   are no fair scores for those.
 - Old Excel files (.xls) and files with a password must be saved as .xlsx or CSV first.
 - The technology company is a demo, not a test: it was written by an AI that knew the checks. One of its hidden problems
-  is missed, and one finding is a false alarm (`fake_data_maker/ANSWERS_TECH_COMPANY.md`).
+  is missed, and one finding is a normal quiet day (Sunday) shown as a problem (`fake_data_maker/ANSWERS_TECH_COMPANY.md`).
 - Discounts kept in their own column are not taken off. AURELIA warns you when it sees one.
 - In the new design, decisions are kept in the browser only.
 - No check for discounts, for one product being returned more often, or for members leaving one by one.
@@ -120,8 +120,8 @@ Your browser opens by itself. After the first time, you can just double-click `S
 
 The app runs only on your own computer. Your files are read there, are not saved, and are not sent anywhere. The page
 offers "Use my own files" only when that local program is running, so a copy on a website shows only the invented
-businesses. There are three looks: cream (the normal one), blue (add `/blue.html` to the
-address) and a mix of both (add `/mixed.html`).
+businesses. There are two looks: mixed (the normal one, with a blue engine and sound) and cream. A link under the money
+overview takes you to the other one. The older all-blue look is still at `/blue.html`.
 
 Other things to try:
 

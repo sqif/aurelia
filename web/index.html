@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>AURELIA</title>
-<meta name="claude:search" content="AURELIA shows where a business's money goes. Coins, each worth about AED 1,000 of sales, pour into piles and regroup as you open problems, inefficiencies, opportunities and best products. Cream, bronze and gold. Two example businesses, a café and a flower shop, both fake.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;500;600&family=Onest:wght@400;500;600&display=swap">
 <style>
@@ -13,17 +12,19 @@ button,select,input{font:inherit;color:inherit}
 button{min-height:44px;border:0;background:none;cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 h1,h2,.brand,.big,.row-money,dd{font-family:Unbounded,Onest,sans-serif}
-#stage{position:fixed;inset:0 480px 0 0}
-#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.tag{position:absolute;transform:translateX(-50%);text-align:center;font-size:13px;line-height:1.25;color:var(--mid);pointer-events:none;transition:opacity .4s}
-.tag b{display:block;color:var(--roast);font-weight:600;font-size:14px}
-.tag span{display:block}
-.tag.on b{background:var(--roast);color:var(--milk);border-radius:20px;padding:2px 8px;display:inline-block}
+#flood{position:fixed;inset:0;background:radial-gradient(circle at 36% 48%,#2b4a8c 0,#1b3268 34%,#111f47 70%,#0b1531 100%);clip-path:circle(150% at 36% 48%);transition:clip-path 1.5s cubic-bezier(.7,0,.2,1)}
+body.off #flood{clip-path:circle(0 at 50% 50%)}
+#stage{position:fixed;inset:0 480px 0 0;cursor:grab;touch-action:pan-y}#stage:active{cursor:grabbing}
+#stage canvas{position:absolute;inset:0;display:block}
+#marks span{position:absolute;transform:translate(-50%,-50%);font-size:13px;font-weight:600;color:#fff;pointer-events:none;text-shadow:0 0 6px #0b1531;transition:opacity .4s;text-align:center;line-height:1.15;max-width:110px}
+#marks .dim{opacity:.78;font-weight:400}
+#read{position:fixed;z-index:3;right:510px;top:22px;color:#fff;pointer-events:none;text-align:right}
+#read b{display:block;font:600 clamp(24px,2.2vw,34px)/1.1 Unbounded,sans-serif;font-variant-numeric:tabular-nums}#read span{font-size:14px;color:#dbe4ff}
 header{position:fixed;z-index:3;top:16px;left:28px;right:508px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-.brand{font-weight:600;font-size:20px}
+.brand{font-weight:600;font-size:20px;color:#fff}
 .pick{font-size:14px;background:var(--roast);color:var(--milk);border:0;border-radius:22px;padding:0 14px;min-height:44px;cursor:pointer;max-width:100%}
 .pick option{background:var(--milk);color:var(--roast)}
-#key{position:fixed;z-index:3;left:28px;top:72px;margin:0;font-size:14px;color:var(--mid);max-width:62ch}
+#key{position:fixed;z-index:3;left:28px;top:72px;margin:0;font-size:14px;color:#dbe4ff;max-width:32ch}
 nav{position:fixed;z-index:4;bottom:22px;left:0;right:480px;margin:auto;width:max-content;max-width:calc(100% - 508px);display:flex;gap:4px;padding:6px;border-radius:34px;background:var(--roast);overflow-x:auto;scrollbar-width:none}
 nav button{flex:none;color:var(--foam);padding:0 16px;border-radius:28px;font-weight:500;font-size:15px}
 nav button:hover{color:#fff}
@@ -46,8 +47,8 @@ summary{cursor:pointer;padding:11px 0;font-weight:500}
 .split div{display:grid;grid-template-columns:1fr auto;padding:9px 0;row-gap:7px}
 .split dd{margin:0;font-weight:500;font-size:15px}
 .split i{grid-column:1/-1;height:12px;border-radius:8px;width:max(6px,var(--share));background:#8a5630}
-.split .wages i{background:#3d2015}.split .bills i{background:#b58455}.split .waste i{background:#cfb893}.split .kept i{background:var(--gold)}
-.split .gross i{background:#4a2818}.split .unknown i{background:repeating-linear-gradient(90deg,#cfb893 0 6px,transparent 6px 10px)}
+.split .wages i{background:#4f74c4}.split .bills i{background:#b58455}.split .waste i{background:#cfb893}.split .kept i{background:var(--gold)}
+.split .gross i{background:#d09050}.split .unknown i{background:repeating-linear-gradient(90deg,#cfb893 0 6px,transparent 6px 10px)}
 .split .kept{font-weight:600}
 .stop{border:2px solid var(--roast);border-radius:18px;padding:12px 18px 0;margin-bottom:14px;font-size:15px}.stop p{margin:4px 0 8px}
 .rows{display:grid;gap:12px;margin-bottom:16px}
@@ -81,215 +82,51 @@ summary{cursor:pointer;padding:11px 0;font-weight:500}
 .progress .Approved{background:var(--gold)}.progress .Rejected{background:var(--roast)}
 #tip{position:fixed;z-index:6;pointer-events:none;background:var(--roast);color:var(--milk);border-radius:14px;padding:7px 13px;font-size:14px;opacity:0;transition:opacity .15s;max-width:240px}
 /* the start screen */
-#start{position:fixed;inset:0;z-index:10;display:grid;place-items:center;text-align:center;pointer-events:none}
+#start{position:fixed;inset:0;z-index:10;display:grid;pointer-events:none;text-align:center;justify-items:center}
 #start>*{grid-area:1/1}
-#go{pointer-events:auto;margin-bottom:13vh;width:172px;height:172px;border-radius:50%;background:var(--roast);color:var(--milk);font:500 19px/1.25 Unbounded,sans-serif;transition:transform .2s,background .2s,color .2s}
-#go:hover{background:var(--gold);color:var(--roast);transform:scale(1.05)}#go:active{transform:scale(.94)}
+#go{align-self:center;margin-bottom:14vh;pointer-events:auto;width:168px;height:168px;border-radius:50%;background:var(--roast);color:var(--milk);font:500 18px/1.25 Unbounded,sans-serif;box-shadow:0 0 0 7px var(--cream),0 0 0 10px var(--gold);transition:transform .2s,background .2s,color .2s,box-shadow .4s}
+#go:hover{background:var(--gold);color:var(--roast);transform:scale(1.05);box-shadow:0 0 0 7px var(--cream),0 0 0 10px #1440e6}#go:active{transform:scale(.94)}
 #start h1{align-self:start;margin-top:5vh;font-size:clamp(34px,6vw,64px);font-weight:600}
+#mute{pointer-events:auto;align-self:start;justify-self:end;margin:18px;padding:0 16px;border-radius:24px;color:var(--mid)}
 #foot{align-self:end;margin:0 16px 5vh}#foot p{font-size:17px;max-width:36ch;min-height:3em;margin:0 auto 10px}
 #foot fieldset{border:0;margin:0;padding:0;pointer-events:auto}#foot legend{font-size:14px;color:var(--mid);padding:0;margin:0 auto 8px}
 #foot label{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;margin:0 3px;border:1.5px solid var(--roast);border-radius:24px;font-weight:500;cursor:pointer}
 #foot input{position:absolute;opacity:0}#foot label:has(:checked){background:var(--roast);color:var(--milk)}#foot label:has(:focus-visible){outline:3px solid var(--gold);outline-offset:2px}
-body.off #panel,body.off nav,body.off header,body.off #key{opacity:0;visibility:hidden}
+body.off #panel,body.off nav,body.off header,body.off #key,body.off #read{opacity:0;visibility:hidden}
 body.off #panel{transform:translateX(100%)}body.off nav{transform:translateY(120px)}
-#panel,nav,header,#key{transition:transform .8s cubic-bezier(.2,.9,.25,1),opacity .5s,visibility 0s}
+#panel,nav,header,#key,#read{transition:transform .8s .5s cubic-bezier(.2,.9,.25,1),opacity .6s .6s}
+body.boom{animation:boom .5s}@keyframes boom{0%{transform:scale(1)}18%{transform:scale(1.025) translateY(5px)}45%{transform:scale(.996) translateY(-3px)}100%{transform:none}}
 body:not(.off) #start{display:none}
-body.off #stage{right:0}
-@media(max-width:1180px){#panel{width:420px;padding-inline:26px}#stage{right:420px}nav{right:420px;max-width:calc(100% - 440px)}header{right:440px}}
+body.off #stage{right:0;bottom:14vh}
+@media(max-width:1180px){#panel{width:420px;padding-inline:26px}#stage{right:420px}nav{right:420px;max-width:calc(100% - 440px)}header{right:440px}#read{display:none}}
+@media(max-width:1300px){#read{display:none}}
 @media(max-width:900px){
- #stage{inset:0 0 auto 0;height:47dvh}body.off #stage{height:100dvh}
+ #flood{clip-path:circle(150% at 50% 22%)}#marks span{font-size:12px;max-width:82px}#marks .dim,#marks .low{display:none}
+ #stage{inset:0 0 auto 0;height:47dvh}body.off #stage{height:86dvh}
  #panel{inset:47dvh 0 0 0;width:auto;border-radius:30px 30px 0 0;padding:24px 20px 100px}
  body.off #panel{transform:translateY(100%)}
- nav{right:0;bottom:12px;max-width:calc(100% - 20px)}header{top:10px;left:16px;right:16px;gap:8px}.brand{font-size:16px}.pick{padding:0 10px;font-size:13px}#key{left:16px;top:58px;right:16px;font-size:13px}
- h1{font-size:23px}.tag{font-size:13px}.tag b{font-size:13px}.tag span{display:none}.bars div{grid-template-columns:88px 1fr 66px}#start h1{font-size:40px}
+ nav{right:0;bottom:12px;max-width:calc(100% - 20px)}header{top:10px;left:16px;right:16px;gap:8px}.brand{font-size:16px}.pick{padding:0 10px;font-size:13px}#key{left:16px;right:16px;top:calc(47dvh - 70px);font-size:13px;text-align:center;max-width:none}
+ h1{font-size:23px}.bars div{grid-template-columns:88px 1fr 66px}#start h1{font-size:40px;margin-top:9vh}#mute{margin:8px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #mine{pointer-events:auto;background:var(--gold);color:var(--roast);border-radius:30px;padding:0 26px;min-height:50px;font-weight:600;margin:0 auto 16px;display:block;transition:transform .15s}#mine:hover{transform:scale(1.03)}#mine[hidden]{display:none}
 :root{--o-page:var(--cream);--o-card:var(--milk);--o-ink:var(--roast);--o-soft:var(--mid);--o-line:var(--rim);--o-main:var(--roast);--o-main-ink:var(--milk);--o-mark:var(--gold);--o-warn:#fbe9bd;--o-r:22px;--o-r2:30px;--o-title:Unbounded,Onest,sans-serif;--o-tick:var(--roast);--o-scheme:light}
 </style><link rel="stylesheet" href="own.css"></head>
-<body class="off">
-<div id="stage"><canvas aria-label="Coins grouped by where the money went. The same figures are written in the panel." role="img"></canvas><div id="tags"></div></div>
+<body class="off" data-look="Mixed" data-other="Cream" data-address="cream.html">
+<div id="flood"></div>
+<div id="stage" role="img" aria-label="A 3D engine with one blade for each day of sales. The same figures are written in the panel."><div id="marks"></div></div>
 <header><span class="brand">AURELIA</span><select class="pick" id="pick" aria-label="Business"></select><button class="pick" id="back" aria-label="Back to the opening screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4.5l8 7M6.5 9.8V19.5h11V9.8"/></svg><span>Home</span></button></header>
-<p id="key"></p>
+<p id="key"></p><div id="read"><b id="num"></b><span id="numtext"></span></div>
 <nav aria-label="Sections"></nav>
 <main id="panel" tabindex="-1"></main>
 <div id="tip"></div>
-<div id="start"><h1>AURELIA</h1><button id="go">Start the engine</button><div id="foot"><p id="say" role="status">See where any business's money really goes.</p><button id="mine" hidden>Use my own files</button><fieldset id="choose"><legend>Or try an invented business</legend></fieldset></div></div>
+<div id="start"><h1>AURELIA</h1><button id="mute" aria-pressed="false">Sound is on</button><button id="go"><span>Start engine</span></button><div id="foot"><p id="say" role="status">See where any business's money really goes.</p><button id="mine" hidden>Use my own files</button><fieldset id="choose"><legend>Or try an invented business</legend></fieldset></div></div>
 <script src="tech.js"></script><script src="cafe.js"></script><script src="flowers.js"></script><script src="core.js"></script><script src="own.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-{
-const { aed, esc, weekday } = Aurelia;
-const $ = s => document.querySelector(s), stage = $("#stage"), cv = $("canvas"), cx = cv.getContext("2d");
-const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
-
-// Share coins out so that every group is rounded fairly and the total stays the same.
-const share = (values, total) => {
-  values = values.map(v => Math.max(0, v)); const sum = values.reduce((a, b) => a + b, 0) || 1, raw = values.map(v => v / sum * total), n = raw.map(Math.floor);
-  raw.map((r, i) => [r - n[i], i]).sort((a, b) => b[0] - a[0]).slice(0, total - n.reduce((a, b) => a + b, 0)).forEach(([, i]) => n[i]++);
-  return n;
-};
-const COLOUR = { cost: "#a9683a", wages: "#4a2818", bills: "#c4935c", waste: "#d9c49f", kept: "#f0a818", gross: "#4a2818", unknown: "#d9c49f" };
-const SHORT = { cost: "Cost of goods", wages: "Wages", bills: "Rent and bills", waste: "Thrown away", kept: "Left over", gross: "Gross profit", unknown: "Cost not known" };
-const DARK = "#4a2818", MIDDLE = "#c4935c", PALE = "#d3b98f", FAINT = "#e0cda9";
-let D, MONEY, N, coin, beans = [];
-
-// Coin pictures, drawn once for each colour.
-const sprites = {};
-function sprite(colour) {
-  if (sprites[colour]) return sprites[colour];
-  const c = document.createElement("canvas"); c.width = c.height = 48;
-  const g = c.getContext("2d"); g.translate(24, 24);
-  g.fillStyle = colour; g.beginPath(); g.arc(0, 0, 20.5, 0, 7); g.fill();
-  g.strokeStyle = "rgba(30,12,4,.38)"; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 19.5, 0, 7); g.stroke();
-  g.strokeStyle = "rgba(255,255,255,.42)"; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 14, 0, 7); g.stroke();
-  g.fillStyle = "rgba(30,12,4,.34)"; g.fillRect(-2.5, -7, 5, 14);
-  return sprites[colour] = c;
-}
-// Loads the chosen business and makes one coin for about every AED 1,000 of sales. The unit grows for a bigger business.
-function load() {
-  D = Aurelia.D;
-  const parts = Aurelia.parts(), sum = parts.reduce((a, p) => a + p[1], 0);
-  coin = [.1, 1, 10, 100, 1e3, 1e4, 1e5, 1e6, 1e7].flatMap(u => [u, 2 * u, 5 * u]).reduce((a, b) => Math.abs(sum / b - 1400) < Math.abs(sum / a - 1400) ? b : a);
-  MONEY = parts.map(([, v, c]) => ({ name: SHORT[c], v, c, n: Math.max(1, Math.round(v / coin)) }));
-  N = MONEY.reduce((a, m) => a + m.n, 0);
-  beans.length = Math.min(beans.length, N);
-  while (beans.length < N) beans.push({ x: W / 2, y: H / 2, vx: 0, vy: 0, tx: 0, ty: 0, s: 10, ts: 10, r: (Math.random() - .5) * 1.2, c: DARK, group: 0, wait: 0, i: beans.length });
-}
-let W = 0, H = 0, groups = [], mode = "cup", now = null, spin = .12, mouse = null, busy = 0;
-
-const small = () => innerWidth <= 900;
-const area = () => small() ? { l: 12, r: W - 12, t: 104, b: H - 48 } : { l: 34, r: W - 34, t: 120, b: H - 150 };
-
-// Straight piles standing side by side, all with the same size of coin.
-function piles(gs) {
-  const a = area(), cell = (a.r - a.l) / gs.length, gap = Math.min(22, cell * .16);
-  let s = 22, wide;
-  for (; s > 2.5; s -= .25) { wide = Math.max(1, Math.floor((cell - gap) / s)); if (Math.max(...gs.map(g => Math.ceil(g.n / wide))) * s * .86 <= a.b - a.t) break; }
-  let k = 0;
-  gs.forEach((g, j) => {
-    const mid = a.l + cell * (j + .5); g.x = mid; g.y = a.b + 8; g.w = cell - 4;
-    for (let i = 0; i < g.n; i++, k++) {
-      const line = Math.floor(i / wide), left = Math.min(wide, g.n - line * wide), off = i % wide;
-      place(beans[k], mid + (off - (left - 1) / 2) * s + (line % 2 ? s * .2 : -s * .2), a.b - (line + .5) * s * .86, s, g.colour(i / g.n), j, line * 5 + j * 25);
-    }
-  });
-}
-// Round heaps, one for each product.
-function heaps(gs) {
-  const a = area(), cols = small() ? (gs.length > 12 ? 5 : 4) : W > 860 ? 4 : 3, rows = Math.ceil(gs.length / cols), cw = (a.r - a.l) / cols, ch = (a.b + (small() ? 20 : 40) - a.t) / rows, text = small() ? 40 : gs.some(g => g.name.length > 22) ? 56 : 42;
-  const s = Math.min(cw * .94, ch - text) / (2 * .56 * Math.sqrt(Math.max(...gs.map(g => g.n))));
-  let k = 0;
-  gs.forEach((g, j) => {
-    const x = a.l + cw * (j % cols + .5), y = a.t + ch * Math.floor(j / cols) + (ch - text) / 2;
-    g.x = x; g.y = a.t + ch * (Math.floor(j / cols) + 1) - text; g.w = cw - 4;
-    for (let i = 0; i < g.n; i++, k++) { const q = Math.sqrt(i + .5) * s * .56, t = i * 2.39996; place(beans[k], x + Math.cos(t) * q, y + Math.sin(t) * q, s, g.colour(i / g.n), j, i * .5 + j * 25); }
-  });
-}
-function place(b, x, y, s, c, group, wait) { b.tx = x; b.ty = y; b.ts = s; b.c = c; b.group = group; b.wait = calm ? 0 : wait; if (calm) { b.x = x; b.y = y; b.s = s; } }
-
-// Which pile of money each kind of finding belongs to.
-const PART = { overstaffed: "wages", dear_day: "bills", waste: "waste", stock_gap: "waste" };
-function arrange(st) {
-  now = st; mode = "piles"; busy = performance.now();
-  const f = Aurelia.byKey[st.finding], key = $("#key"), each = coin < 1 ? `${D.currency} ${coin.toFixed(2)}` : aed(coin), one = `One coin is about ${each}`;
-  const days = f ? Aurelia.marked(f) : [], own = f && MONEY.some(m => m.c === PART[Aurelia.kind(f)]) ? PART[Aurelia.kind(f)] : null;
-  if (st.layout === "products") {
-    // The products left out are told in words, because their pile would dwarf the named ones.
-    const rest = st.order.find(p => p.rest), list = st.order.filter(p => p !== rest), sum = list.reduce((a, p) => a + Math.max(0, p.net), 0);
-    const n = share(list.map(p => p.net), N), unit = rest ? `One coin is about ${sum / N < 1 ? `${D.currency} ${(sum / N).toFixed(2)}` : aed(sum / N)}` : one;
-    groups = list.map((p, i) => ({ name: p.name, value: aed(p.net), n: n[i], on: st.lit.includes(p.name), tip: `${p.name}: sales ${aed(p.net)}, ${p.gross === null ? "cost not known" : `gross profit ${aed(p.gross)}`}`,
-      colour: q => st.lit.length && !st.lit.includes(p.name) ? FAINT : p.margin === null ? PALE : q < p.margin / 100 ? DARK : MIDDLE }));
-    heaps(groups); key.textContent = `${unit} of sales.${rest ? ` The ${rest.name} sold ${aed(rest.net)} together.` : ""}${Aurelia.priced() ? " Dark coins are gross profit. Light coins paid for what was sold." : ""}`;
-  } else if (f && (Aurelia.kind(f) === "weak_day" || days.length && !own)) {
-    const names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], v = Array(7).fill(0);
-    D.days.forEach(([d, net]) => v[(weekday(d) + 6) % 7] += net);
-    const n = share(v, N);
-    const hot = days.map(d => (d + 6) % 7);
-    groups = names.map((m, i) => ({ name: m, value: aed(v[i]), n: n[i], on: hot.includes(i), tip: `${m}: ${aed(v[i])} of sales in the whole period`, colour: () => hot.includes(i) ? DARK : PALE }));
-    piles(groups); key.textContent = `All sales by weekday, ${Aurelia.period()}. ${one}.`;
-  } else if (st.view === "problems" || f && !own || st.view === "inefficiencies" && !Aurelia.complete()) {
-    const months = D.months.slice(-24), n = share(months.map(m => m.net), N), tight = small() && months.length > 12, late = i => Aurelia.recent(months[i].ym);
-    groups = months.map((m, i) => ({ name: tight ? m.m[0] : m.m, value: "", n: n[i], on: f && late(i), tip: `${Aurelia.month(m.ym + "-15", true)}: sales ${aed(m.net)}, gross profit ${aed(m.gross)}`, colour: q => f ? (late(i) ? DARK : PALE) : q < (m.gross || 0) / m.net ? DARK : MIDDLE }));
-    piles(groups); key.textContent = f ? "Sales by month. The dark coins are the latest months, the ones this finding is about." : `Sales by month${D.months.length > 24 ? ", the last 24" : ""}. ${one}.${Aurelia.priced() ? " Dark coins are gross profit. Light coins paid for what was sold." : ""}`;
-  } else {
-    const lit = f ? [own] : st.view === "inefficiencies" ? D.findings.filter(x => Aurelia.groupOf(x) === "inefficiencies").map(x => PART[Aurelia.kind(x)]) : [];
-    groups = MONEY.map(m => ({ name: m.name, value: aed(m.v), n: m.n, on: lit.includes(m.c), tip: `${m.name}: ${aed(m.v)}`, colour: () => !lit.length || lit.includes(m.c) ? COLOUR[m.c] : FAINT }));
-    piles(groups);
-    key.textContent = f ? "The strong pile is the cost this finding is about. The finding is a part of it." : lit.length ? "The findings here are about small parts of the strong piles."
-      : D.operating.operating_profit > 0 ? `${one} of sales. The ${groups[groups.length - 1].n} golden coins are what is left for the owner.` : Aurelia.complete() ? `${one} of costs. The costs are ${aed(-D.operating.operating_profit)} more than the sales.` : Aurelia.priced() ? `${one} of sales. Rent, wages and other bills still have to come out of the gross profit.` : `${one} of sales. What was sold has no known cost yet.`;
-  }
-  $("#tags").innerHTML = groups.map(g => `<div class="tag${g.on ? " on" : ""}" style="left:${g.x}px;top:${g.y}px;width:${g.w}px"><b>${esc(g.name)}</b>${g.value ? `<span>${g.value}</span>` : ""}</div>`).join("");
-}
-function size() {
-  const r = stage.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
-  W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0);
-  if (mode === "piles" && now) arrange(now);
-}
-size(); load(); const sizer = new ResizeObserver(size); sizer.observe(stage);
-
-let last = performance.now(), turn = 0;
-const CUP = [COLOUR.cost, DARK, MIDDLE, PALE];
-function frame(t) {
-  const steps = Math.max(1, Math.min(8, Math.round((t - last) / 16.7))); last = t;
-  cx.clearRect(0, 0, W, H);
-  for (let step = 0; step < steps; step++) move(t);
-  paint();
-  requestAnimationFrame(frame);
-}
-function move(t) {
-  const dt = 1;
-  if (mode === "cup") {
-    turn += spin * .02 * dt;
-    const hole = 104, edge = Math.max(150, Math.min(W / 2 - 8, H * .435 - (W < 600 ? 190 : 155))), s = Math.min(14, Math.sqrt((edge * edge - hole * hole) / (N * .31)));
-    for (const b of beans) {
-      const q = Math.sqrt(hole * hole + (b.i + .5) * s * s * .31), a = b.i * 2.39996 + turn * (1 + 60 / q);
-      b.tx = W / 2 + Math.cos(a) * q; b.ty = H * .435 + Math.sin(a) * q; b.s = b.ts = s; b.x += (b.tx - b.x) * .2 * dt; b.y += (b.ty - b.y) * .2 * dt;
-      b.c = b.i % 24 ? CUP[b.i * 7 % 4] : COLOUR.kept;
-    }
-  } else for (const b of beans) {
-    if (t - busy < b.wait) { b.y += Math.sin(t / 90 + b.i) * .3; }
-    else {
-      let ax = (b.tx - b.x) * .024, ay = (b.ty - b.y) * .024;
-      if (mouse && !calm) { const mx = b.x - mouse.x, my = b.y - mouse.y, m = mx * mx + my * my; if (m < 2600) { const p = (1 - m / 2600) * 1.9 / (Math.sqrt(m) + .1); ax += mx * p; ay += my * p; } }
-      b.vx = (b.vx + ax * dt) * Math.pow(.8, dt); b.vy = (b.vy + ay * dt) * Math.pow(.8, dt);
-      b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.vx * .012;
-    }
-    b.s += (b.ts - b.s) * .09 * dt;
-  }
-}
-function paint() {
-  for (const b of beans) {
-    const k = b.s / 44, c = Math.cos(b.r) * k, s = Math.sin(b.r) * k, d = cv.width / W;
-    cx.setTransform(c * d, s * d, -s * d, c * d, b.x * d, b.y * d); cx.drawImage(sprite(b.c), -24, -24);
-  }
-  const d = cv.width / W; cx.setTransform(d, 0, 0, d, 0, 0);
-}
-requestAnimationFrame(frame);
-
-const tip = $("#tip");
-stage.addEventListener("pointermove", e => {
-  const r = stage.getBoundingClientRect(); mouse = { x: e.clientX - r.left, y: e.clientY - r.top };
-  if (mode !== "piles") return;
-  let best = null, far = 900;
-  for (const b of beans) { const m = (b.tx - mouse.x) ** 2 + (b.ty - mouse.y) ** 2; if (m < far) { far = m; best = b; } }
-  tip.style.opacity = best ? 1 : 0;
-  if (best) { tip.textContent = groups[best.group].tip; tip.style.left = Math.min(innerWidth - 250, e.clientX + 16) + "px"; tip.style.top = e.clientY + 18 + "px"; }
-});
-stage.addEventListener("pointerleave", () => { mouse = null; tip.style.opacity = 0; });
-
-// The start screen and the business switcher are shared by both looks: see own.js.
-let app = null;
-Own.setup({ load, change: id => app.change(id), home() {
-  mode = "cup"; now = null; groups = []; spin = .12; $("#tags").innerHTML = ""; tip.style.opacity = 0; $("#go").textContent = "Start the engine"; size();
-} });
-const wait = ms => new Promise(r => setTimeout(r, calm ? 0 : ms));
-$("#go").addEventListener("click", async () => {
-  const say = $("#say"); $("#go").disabled = true; $("#choose").disabled = $("#mine").disabled = true; $("#go").textContent = "Starting";
-  spin = 3; say.textContent = D.used.length === 1 ? "Checking the file first." : `Checking the ${D.used.length} files first.`; await wait(900);
-  spin = 9; say.textContent = D.warnings.length ? `${D.warnings.length} ${D.warnings.length === 1 ? "gap" : "gaps"} found in the records. Listed inside.` : "No gaps found in the records."; await wait(1900);
-  document.body.classList.remove("off"); mode = "piles"; size();
-  if (app) app.change(D.id); else app = Aurelia.start({ panel: $("#panel"), nav: $("nav"), key: "aurelia-cream", onChange: arrange });
-  $("#panel").focus({ preventScroll: true });
-});
-}
-</script></body></html>
+// The mixed look: the blue engine and its sound, with the cream panel and the gold coins.
+window.LOOK = { key: "aurelia-mixed", lit: "gold", gray: [.42, .29, .17], lit3: [.72, .4, .05], dim: [.13, .18, .34], light: [.36, .33, .28], busy: q => [.2 + q * .3, .17 + q * .28, .13 + q * .23],
+  sky: 0xfff6e2, ground: 0x4a3426, side: 0xffe3b0, metal: 0x5a3a26, hub: 0x24130c, coreOff: [.17, .09, .06], coreOn: [.94, .66, .1],
+  swirl: [[.26, .125, .055], [.075, .03, .018], [.42, .26, .13], [.6, .5, .34], [.92, .47, .02]], // the opening, on cream
+  coins: { cost: [.26, .125, .055], wages: [.16, .24, .43], bills: [.42, .26, .13], waste: [.6, .5, .34], kept: [.66, .37, .04], gross: [.42, .25, .11], unknown: [.35, .32, .28], quiet: [.17, .23, .4] } };
+</script><script src="engine.js"></script></body></html>

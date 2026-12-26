@@ -36,8 +36,8 @@ function share(view) {
   let k = 0; parts.forEach(([name, , kind], j) => { for (let i = 0; i < n[j]; i++, k++) Object.assign(coins[k], { kind, tip: `${name}: ${n[j]} of every 100 coins` }); });
   coins.forEach((c, i) => {
     c.tr = mode === "off" ? Math.sqrt(5.6 + i * .085) : HUB + LONG + .36; c.ta = mode === "off" ? i * 2.39996 : (i + .5) / 100 * TAU;
-    c.tc = mode === "off" ? LOOK.coins[["cost", "wages", "bills", "waste"][i % 4]] : view === "home" ? LOOK.coins[c.kind] : LOOK.coins.quiet;
-    if (mode === "off" && i % 9 === 0) c.tc = LOOK.coins.kept;
+    c.tc = mode === "off" ? LOOK.swirl[i % 4] : view === "home" ? LOOK.coins[c.kind] : LOOK.coins.quiet;
+    if (mode === "off" && i % 9 === 0) c.tc = LOOK.swirl[4];
     c.ts = mode === "off" || view === "home" ? 1 : .45; // small when the ring has nothing to say
     c.a = ((c.a - c.ta) % TAU + TAU) % TAU + c.ta; if (c.a - c.ta > Math.PI) c.a -= TAU; // the short way round
   });
@@ -109,7 +109,7 @@ function arrange(st) {
     const count = days.filter(d => test(d[0])).length;
     key.textContent = `The ${count} raised ${LOOK.lit} blades are the days this finding is about.`; show(f.aed, `a month${f.estimate ? ", an estimate" : ""}`);
   } else {
-    byDay(null); key.textContent = `Each blade is one day of sales. Longer means more. ${cut ? `The ${cut} busiest days are cut short to fit.` : "Gaps are days with no sales."} ${LOOK.coins && st.view === "home" && Aurelia.priced() ? `The ring is every 100 of ${Aurelia.complete() && D.operating.operating_profit <= 0 ? "costs" : "sales"}.${Aurelia.complete() && D.operating.operating_profit > 0 ? " Gold is what is kept." : ""}` : "Drag to turn it."}`;
+    byDay(null); key.textContent = `Each blade is one day of sales. Longer means more. ${cut ? `The ${cut} busiest days are cut short to fit.` : n < Math.round(span) ? "Gaps are days with no sales." : ""} ${LOOK.coins && st.view === "home" && Aurelia.priced() ? `The ring is every 100 of ${Aurelia.complete() && D.operating.operating_profit <= 0 ? "costs" : "sales"}.${Aurelia.complete() && D.operating.operating_profit > 0 ? " Gold is what is kept." : ""}` : "Drag to turn it."}`;
     st.view !== "home" ? show(D.total.net_sales, `sales${D.vat ? " without VAT" : ""}, ${Aurelia.period()}`) : Aurelia.complete() ? show(D.operating.operating_profit, `left for the owner, ${Aurelia.period()}`) : !Aurelia.priced() ? show(D.total.net_sales, "sales. Profit needs the cost of each product") : show(D.total.gross_profit, "gross profit, before rent, wages and other bills");
   }
   marks.innerHTML = labels.map(l => `<span class="${l.dim ? "dim" : ""} ${l.low ? "low" : ""}">${esc(l.text)}</span>`).join("");
