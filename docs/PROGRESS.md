@@ -30,6 +30,7 @@
 - `aurelia/questions.py` holds the questions. They go through the same rules as the AI version (`analyst.py`), but our own code plays the AI's part, so it costs nothing and nothing is sent.
 - Claude's choices: five questions for any business, plus two for our examples only (a month with no data, and a wrong answer on purpose). A question that does not suit an owner's data is left out. The checks now work in any currency, not only AED.
 - Not in the new design yet: typing your own question. It needs a paid AI, a spending limit I set, and my yes.
+- My decision after seeing it: "What AURELIA checked" and the files and limits are small tabs at the top of the panel, not lists that open into a long scroll.
 
 ## Easy files and a tech demo (step 12)
 - My decisions: keep the general version and the opening, make adding files very easy, let owners add as much extra information as they like, a made-up technology company as the main demo (not Microsoft: invented figures under a real name could mislead), a way back to the opening, and a third look that mixes cream and blue.

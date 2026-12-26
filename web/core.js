@@ -59,7 +59,7 @@ window.Aurelia = (() => {
   const SORTS = { gross: ["Earns the most", p => p.gross ?? -1], units: ["Sells the most", p => p.units], margin: ["Keeps the most of each sale", p => p.margin ?? -1] };
 
   function start({ panel, nav, key, onChange }) {
-    const state = { view: "home", finding: null, product: null, asked: null, sort: "gross", lab: {} };
+    const state = { view: "home", finding: null, product: null, asked: null, top: "results", sort: "gross", lab: {} };
     let decided = {};
     const place = () => D.id === "cafe" ? key : `${key}-${D.id}${D.id === "own" ? "-" + D.name : ""}`;
     const nice = v => [.06, .12, .3, .6, 1.2, 3, 6, 12, 24, 36, 60, 120, 240, 600, 1200, 3000, 6000, 12000, 60000, 240000].reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a);
@@ -77,9 +77,22 @@ window.Aurelia = (() => {
     const money = f => `${f.estimate ? "about " : ""}${aed(f.aed)}`;
 
     const gaps = () => D.warnings.length ? `<details class="gaps"><summary>${D.warnings.length} ${D.warnings.length === 1 ? "gap" : "gaps"} in the data</summary>${list(D.warnings)}</details>` : "";
-    const checked = () => `<details><summary>What AURELIA checked</summary>${D.checks.map(c => `<p><b>${esc(c.name)}.</b> ${esc(c.status)}</p>`).join("")}</details>
-        <details><summary>The files and limits used</summary>${list(D.used.map(([n, rows, aside]) => `${n}: ${rows.toLocaleString("en-US")} rows used${aside ? `, ${aside.toLocaleString("en-US")} set aside` : ""}`))}${D.notes.length ? list(D.notes) : ""}
-          <p>A product earns too little when it keeps less than ${D.rules.margin}% of each sale. Too much is thrown away above ${D.rules.waste}%. At least ${D.rules.staff} ${D.rules.staff === 1 ? "person is" : "people are"} needed at any time. Problems under ${aed(D.rules.smallest)} a month are only named.</p></details>`;
+    // The three small tabs at the top of the panel. The last two say how the results were found.
+    const TOPS = [["results", "Results"], ["checked", "What was checked"], ["files", "Files and limits"]];
+    const hasTops = () => !byKey[state.finding] && (state.view === "home" || !!HEAD[state.view]);
+    const tops = () => `<div class="tops" role="group" aria-label="What to show">${TOPS.map(([id, n]) => `<button data-top="${id}" aria-pressed="${id === state.top}">${n}</button>`).join("")}</div>`;
+    const line = (name, value, more = "") => `<li><span>${esc(name)}</span><b>${esc(value)}</b>${more}</li>`;
+    function checked() {
+      const rows = D.checks.map(c => {
+        const found = /^\d+ found/.exec(c.status), short = found ? found[0] : /^Checked, nothing found/.test(c.status) ? "Nothing found" : "Not checked";
+        const more = c.status.replace(/^(\d+ found|Checked, nothing found|Not checked:)[. ]*/, "").replace(/^above (.+? a month)\. Smaller:/, "Smaller, under $1:");
+        return more ? `<li><details name="check"><summary><span>${esc(c.name)}</span><b>${short}</b></summary><p>${esc(more[0].toUpperCase() + more.slice(1))}</p></details></li>` : line(c.name, short);
+      });
+      return `<h1>What AURELIA checked</h1><p class="lead">The same ${D.checks.length} checks are run for every business.${rows.some(r => r.includes("<details")) ? " Click a line with a + to read more." : ""}</p><ul class="lines">${rows.join("")}</ul>`;
+    }
+    const files = () => `<h1>Files and limits</h1><h2>Files used</h2><ul class="lines">${D.used.map(([n, rows, aside]) => line(n, `${rows.toLocaleString("en-US")} ${rows === 1 ? "row" : "rows"}`, aside ? `<small>${aside.toLocaleString("en-US")} more set aside</small>` : "")).join("")}</ul>
+        <h2>Limits used</h2><ul class="lines">${line("A product earns too little when it keeps less than", `${D.rules.margin}% of a sale`)}${line("Too much is thrown away above", `${D.rules.waste}%`)}${line("Needed at any time", `${D.rules.staff} ${D.rules.staff === 1 ? "person" : "people"}`)}${line("Smallest problem shown", `${aed(D.rules.smallest)} a month`)}</ul>
+        ${D.notes.length ? `<details><summary>Notes about the files</summary>${list(D.notes)}</details>` : ""}`;
     // The optional things the owner added: a goal, other numbers by day, special days and a note.
     function told() {
       const t = D.told; if (!t || !(t.goal || t.links.length || t.events.length || t.note)) return "";
@@ -100,8 +113,8 @@ window.Aurelia = (() => {
       </button>`;
 
     const HEAD = {
-      problems: n => [`${COUNT[n] || n} problem${n === 1 ? "" : "s"} to look at`, n ? "Biggest first. Less certain ones are moved down." : "Nothing big enough was found. See below for what was checked, and what could not be."],
-      inefficiencies: n => [`${COUNT[n] || n} place${n === 1 ? "" : "s"} where money may be wasted`, n ? "Costs that look higher than they need to be." : "Nothing big enough was found, or a file is missing. See below for what was checked."],
+      problems: n => [`${COUNT[n] || n} problem${n === 1 ? "" : "s"} to look at`, n ? "Biggest first. Less certain ones are moved down." : "Nothing big enough was found. Open What was checked, above, to see what could not be."],
+      inefficiencies: n => [`${COUNT[n] || n} place${n === 1 ? "" : "s"} where money may be wasted`, n ? "Costs that look higher than they need to be." : "Nothing big enough was found, or a file is missing. Open What was checked, above."],
       opportunities: n => [`${COUNT[n] || n} chance${n === 1 ? "" : "s"} to earn more`, n ? "Popular products that keep too little of each sale." : "No popular product keeps too little of each sale, or its cost is not known."],
     };
 
@@ -119,14 +132,14 @@ window.Aurelia = (() => {
         ${full ? "" : `<div class="stop"><b>What is left for the owner cannot be shown yet</b><p>Some records are missing, and AURELIA does not guess:</p>${list(D.missing.map(([why, days]) => `${why} (${days} ${days === 1 ? "day" : "days"})`))}${D.fake ? "" : `<p><button class="main" data-more-files>Add what is missing</button></p>`}</div>`}
         ${gaps()}
         <dl class="split">${parts().map(([n, v, c]) => `<div class="${c}" style="--share:${(v / whole * 100).toFixed(1)}%"><dt>${n}</dt><dd>${aed(v)}</dd><i></i></div>`).join("")}</dl>
-        ${D.findings.length ? `<button class="main" data-finding="${esc(D.findings[0].key)}">Show me what to look at first</button>` : `<p>No problem of ${aed(D.rules.smallest)} a month or more was found.</p>`}${told()}${checked()}${other()}`;
+        ${D.findings.length ? `<button class="main" data-finding="${esc(D.findings[0].key)}">Show me what to look at first</button>` : `<p>No problem of ${aed(D.rules.smallest)} a month or more was found.</p>`}${told()}${other()}`;
     }
 
     function findings(view) {
       const [title, lead] = HEAD[view](group(view).length);
       return `<h1>${title}</h1><p class="lead">${lead}</p>${gaps()}<div class="rows">${group(view).map(row).join("")}</div>
         ${group(view).length > 1 ? `<p class="small">Two findings can be about the same money, so do not add them up.</p>` : ""}
-        ${view === "opportunities" ? lab() : ""}${checked()}`;
+        ${view === "opportunities" ? lab() : ""}`;
     }
 
     function detail(f) {
@@ -227,7 +240,7 @@ window.Aurelia = (() => {
 
     function draw(keep) {
       const f = byKey[state.finding];
-      panel.innerHTML = f ? detail(f) : state.view === "home" ? home() : state.view === "products" ? products() : state.view === "decisions" ? decisions() : state.view === "ask" ? ask() : findings(state.view);
+      panel.innerHTML = (hasTops() ? tops() : "") + (f ? detail(f) : hasTops() && state.top === "checked" ? checked() : hasTops() && state.top === "files" ? files() : state.view === "home" ? home() : state.view === "products" ? products() : state.view === "decisions" ? decisions() : state.view === "ask" ? ask() : findings(state.view));
       if (!keep) panel.scrollTop = 0;
       fillLab();
       nav.innerHTML = VIEWS.map(([id, n]) => `<button data-view="${id}"${id === state.view ? ' aria-current="page"' : ""}>${n}${id === "decisions" ? ` <small>${done()}/${D.findings.length}</small>` : HEAD[id] ? ` <small>${group(id).length}</small>` : ""}</button>`).join("");
@@ -258,7 +271,7 @@ window.Aurelia = (() => {
       if (show.product) { const kept = state.sort; state.sort = priced() ? "gross" : "units"; const lit = [show.product], order = shown(lit); base.sort = state.sort; state.sort = kept; return onChange({ ...base, view: "products", layout: "products", lit, order }); }
       onChange({ ...base, layout: show.from ? "months" : "ask", about: show });
     }
-    const go = change => { Object.assign(state, { finding: null, product: null, asked: null, tested: false }, change); draw(); };
+    const go = change => { Object.assign(state, { finding: null, product: null, asked: null, top: "results", tested: false }, change); draw(); };
     // For the picture: opens a finding, or chooses one product. The list of best products stays where it was scrolled to.
     const open = id => go({ finding: id, view: groupOf(byKey[id]) });
     function pick(name) { if (state.view === "ask") return go({ view: "products", product: name }); state.product = state.product === name ? null : name; draw(true); [...panel.querySelectorAll("[data-product]")].find(b => b.dataset.product === state.product)?.scrollIntoView({ block: "nearest" }); }
@@ -273,6 +286,7 @@ window.Aurelia = (() => {
       if (s.finding) open(s.finding);
       else if (s.ask) question(s.ask);
       else if (s.see) go({ view: "products", product: s.see });
+      else if (s.top) { state.top = s.top; draw(); panel.querySelector(`[data-top="${s.top}"]`).focus({ preventScroll: true }); }
       else if ("back" in s) go({});
       else if (s.sort) { state.sort = s.sort; draw(true); }
       else if (s.product) pick(s.product);

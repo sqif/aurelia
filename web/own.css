@@ -7,6 +7,15 @@
 body.off #zoom{opacity:0;visibility:hidden}#stage{touch-action:none!important}#tip{white-space:pre-line}
 #key,#read{transition:opacity .3s!important}body.near #key,body.near #read,body.near .brand{opacity:0;pointer-events:none}
 @media(max-width:900px){#zoom p,body:not(.near) #zoom{display:none}}
+/* The three small tabs at the top of the panel, and the short lines inside them. */
+.tops{display:flex;gap:2px;padding:4px;margin:0 0 22px;border-radius:var(--o-r2);background:var(--o-page)}
+#panel .tops button{flex:1 1 auto;min-height:44px;padding:0 10px;border:0;border-radius:var(--o-r2);background:none;color:var(--o-soft);font-size:14px;font-weight:500;white-space:nowrap}
+#panel .tops button:not([aria-pressed=true]):hover{color:var(--o-ink)}#panel .tops [aria-pressed=true]{background:var(--o-main);color:var(--o-main-ink)}
+#panel .lines{list-style:none;margin:0 0 20px;padding:0}.lines li{margin:0;border-top:1px solid var(--o-line)}.lines li:first-child{border-top:0}
+.lines li:not(:has(details)),.lines summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;align-items:baseline;padding:10px 0;font-size:15px;line-height:1.35;font-weight:400}
+.lines b{font-weight:600;text-align:right;white-space:nowrap}.lines small{grid-column:1/-1;font-size:14px;color:var(--o-soft)}
+#panel .lines details{border:0;padding:0}.lines summary{list-style:none;cursor:pointer}.lines summary::-webkit-details-marker{display:none}
+.lines summary span::after{content:"\00a0+";font-weight:600}.lines [open] summary span::after{content:"\00a0\2212"}.lines details p{margin:0 0 12px;font-size:15px;color:var(--o-soft)}
 /* Ask AURELIA. */
 @media(min-width:901px) and (max-width:1340px){nav{gap:0}nav button{padding:0 10px;font-size:14px}nav small{font-size:12px}}
 .asks{display:grid;gap:8px;margin:0 0 18px}
