@@ -1,7 +1,7 @@
 # Progress
 
 **Now:** AURELIA works for any business, in the new design, on the branch `any-business`. **The website has not been published.** Fair scores stay **5 of 11** on the café and **3 of 7** on the flower shop. **No real AI has been tried yet.**
-**Next:** my choice of look (cream or blue), then move the decision log and Ask AURELIA into the new design. `PUBLISH.md` still describes Streamlit, which I turned down, so it must be rewritten before publishing.
+**Next:** my choice of look (cream, blue or mixed), then move the decision log and Ask AURELIA into the new design. `PUBLISH.md` still describes Streamlit, which I turned down, so it must be rewritten before publishing.
 
 **Only I can do:** run the newcomer test and practise the demo (`DEMO.md`), and try a real AI if I want to pay for it.
 
@@ -22,6 +22,13 @@
 | 9 Final review | Results marked in `RESULTS.md` before any change. Every figure matched by a second program. Flower shop made, uploaded and marked. Two rules changed, bugs fixed, demo script written. 606 tests pass | 2026-12-25 |
 | 10 Looks and public copy | My choice: warm café, sharper (A), and the MIT licence. Public copy tested from a fresh copy with two separate browsers. README with screenshots. 618 tests pass. Not published | 2026-12-25 |
 | 11 Any business | New design (no Streamlit) and "Use my own files" for any kind of business. 653 tests pass | 2026-12-26 |
+| 12 Easy files and a tech demo | Simple file screen, Excel files, optional extra information, a Home button, an invented technology company as the main demo, and a third look. 670 tests pass | 2026-12-26 |
+
+## Easy files and a tech demo (step 12)
+- My decisions: keep the general version and the opening, make adding files very easy, let owners add as much extra information as they like, a made-up technology company as the main demo (not Microsoft: invented figures under a real name could mislead), a way back to the opening, and a third look that mixes cream and blue.
+- Claude's choices: the name Halvora, reading .xlsx with Python's own tools (no add-on), and the rule for "moves together with sales": at least 40 shared days, after taking out what is usual for the weekday and month, and a link of 0.35 or more.
+- A file always wins over what was typed. The goal, the special days and the note change no figure.
+- The demo has a false alarm (Fridays 09:00 to 10:00) and a miss (discounts). Both are written in its answer file.
 
 ## Any business (step 11)
 - My decisions: no Streamlit, a modern look, and useful for any business, not only cafés. The café-only design is kept, so I can switch back.

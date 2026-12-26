@@ -175,3 +175,19 @@ A wrong guess would change every figure and nobody would notice. So it asks.
 
 **3. Why does a wholesaler get a different margin limit from a café?**
 A café may keep 60% of each sale and a wholesaler 13%. One fixed limit would call every wholesale product a problem. The starting limit follows the business's own average, and the owner can change it.
+
+## Easy files and a tech demo (2026-12-26)
+
+**New words:** **optional** information can be left out, and the app still works. A **correlation** is when two things move together, such as visitors and sales.
+
+**1. Website visitors and sales go up on the same days. Do visitors cause sales?**
+Maybe, but this does not prove it. Both could rise because of something else, such as a holiday. So AURELIA says "moved together" and never "caused".
+
+**2. Why take out what is usual for each weekday first?**
+A shop may have more visitors and more sales every Saturday. That would look like a link even if the two had nothing to do with each other. Comparing a Saturday with other Saturdays is fairer.
+
+**3. Why is a finding that is pure luck still possible?**
+AURELIA compares many hours of many days. Throw enough coins and one will land heads ten times in a row. That is why each finding says what to check first.
+
+**4. Why a made-up company and not Microsoft?**
+Invented figures under a real company's name could be taken for real ones.

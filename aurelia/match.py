@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from aurelia import checks, load
+from aurelia import checks, excel, load
 from aurelia.checks import Issue
 
 
@@ -56,7 +56,7 @@ KINDS = {
                "order number, order no, order, bill no, bill number, invoice no, invoice number, invoice, transaction id, "
                "transaction number, transaction, ticket, ticket number, sale id, check number, booking id, booking, name"),
             _f("customer_id", "Customer", "text", "customer id, customer, member card, customer number, client id, client, "
-               "member id, loyalty id, loyalty card, customer code, customer name, client name, member, card"),
+               "member id, loyalty id, loyalty card, customer code, account, account id, account number, customer name, client name, member, card"),
         ),
         "needs": (("sold_at",), ("product_name", "product_id"), ("unit_price_aed", "total")),
     },
@@ -113,10 +113,10 @@ KINDS = {
     },
     "customers": {
         "label": "Regular customers or members", "why": "Shows whether regulars are coming back less.",
-        "file_words": "customer member client loyalty",
+        "file_words": "customer member client loyalty account",
         "fields": (
             _f("customer_id", "Customer", "text", "customer id, card, member id, member card, client id, customer, customer number, "
-               "loyalty id, member, client, customer code, id, customer name, name, email"),
+               "loyalty id, member, client, customer code, account, account id, account number, id, customer name, name, email"),
             _f("joined_on", "Joined on", "date", "joined on, joined, join date, date joined, signup date, sign up date, "
                "registered, registration date, member since, customer since, since, first visit, first order, " + DATE_WORDS),
         ),
@@ -142,12 +142,34 @@ KINDS = {
 
 # ---- Reading a file ----
 
-def read_table(data):
-    """The bytes of a file as a table of text. Copes with ; or tabs between cells, and with a title above the table."""
+def read_tables(data):
+    """Every table in a file, as [(sheet name, table)]. A CSV file has one table and no sheet name."""
+    if excel.is_old_excel(data):
+        raise load.LoadError(f"This is an old Excel file, or it has a password. {excel.HELP}")
+    if data[:2] != b"PK":
+        return [("", _read_text(data))]
+    found = []
+    for name, rows in excel.sheets(data):
+        table = _from_rows(rows)
+        if len(table) and table.shape[1] > 1:
+            found.append((name, table))
+    if not found:
+        raise load.LoadError("No table was found in this Excel file.")
+    return found
+
+
+def read_table(data, sheet=None):
+    """One table: the sheet asked for, or the first."""
+    tables = read_tables(data)
+    return dict(reversed(tables)).get(sheet, tables[0][1]) if sheet else tables[0][1]
+
+
+def _read_text(data):
+    """The bytes of a text file as a table. Copes with ; or tabs between cells, and with a title above the table."""
     if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
         data = data.decode("utf-16", errors="replace").encode("utf-8")
     if b"\x00" in data:
-        raise load.LoadError("This looks like an Excel file. In Excel, use File, Save As, and choose CSV.")
+        raise load.LoadError(f"This is not a file AURELIA can read. {excel.HELP}")
     try:
         text = data.decode("utf-8-sig")
     except UnicodeDecodeError:
@@ -158,12 +180,18 @@ def read_table(data):
     # The mark between cells is the one found on the most lines: 4,10 can hold a comma too.
     mark = max(",;\t|", key=lambda m: (sum(m in line for line in top), sum(line.count(m) for line in top)))
     rows = list(csv.reader(io.StringIO(text), delimiter=mark))
+    return load.read_csv(data) if mark == "," and _top_row(rows) == 0 else _from_rows(rows)
+
+
+def _top_row(rows):
+    """The row with the column names: the first one that is about as full as the rest."""
     filled = [sum(bool(cell.strip()) for cell in row) for row in rows[:30]]
     usual = sorted(n for n in filled if n)[len([n for n in filled if n]) // 2]
-    first = next((i for i, n in enumerate(filled) if n >= max(1, usual * 0.8)), 0)
-    if first == 0 and mark == ",":
-        return load.read_csv(data)
-    out = io.StringIO()
+    return next((i for i, n in enumerate(filled) if n >= max(1, usual * 0.8)), 0)
+
+
+def _from_rows(rows):
+    first, out = _top_row(rows), io.StringIO()
     csv.writer(out).writerows(rows[first:])
     return load.read_csv(out.getvalue().encode("utf-8"))
 
@@ -481,8 +509,11 @@ class Files:
     receipts_known: bool
 
 
-def prepare(given, day_first=None, no_item_costs=False, no_staff=False, no_waste=False):
-    """given: a list of (kind, table, mapping). Returns Files, or raises Problem when the owner must act first."""
+def prepare(given, day_first=None, no_item_costs=False, no_staff=False, no_waste=False, typed_costs=None, bills=None):
+    """given: a list of (kind, table, mapping). Returns Files, or raises Problem when the owner must act first.
+
+    typed_costs {product: cost of one} and bills(sales) are used only when there is no file with the same thing.
+    """
     notes, by_kind = [], {}
     for kind, table, mapping in given:
         lacking = missing_fields(kind, mapping)
@@ -504,6 +535,9 @@ def prepare(given, day_first=None, no_item_costs=False, no_staff=False, no_waste
     if "sales" not in by_kind:
         raise Problem("A sales file is needed: what was sold, when and for how much.")
 
+    if typed_costs and "item_costs" not in by_kind:
+        by_kind["item_costs"] = [pd.DataFrame({"product_name": list(typed_costs), "unit_cost_aed": [repr(float(c)) for c in typed_costs.values()]})]
+        notes.append(Issue("Note", f"You typed the cost of {len(typed_costs)} products. They are used for the whole period."))
     receipts_known = all("receipt_id" in t for t in by_kind["sales"])
     sales = _sales(by_kind["sales"], notes)
     costs = pd.concat(by_kind["item_costs"], ignore_index=True).fillna("") if "item_costs" in by_kind and not no_item_costs else None
@@ -515,6 +549,9 @@ def prepare(given, day_first=None, no_item_costs=False, no_staff=False, no_waste
     results = {"sales": check("sales", sales)}
     if costs is not None:
         results["item_costs"] = check("item_costs", _costs(costs, notes))
+    if bills and "expenses" not in by_kind and results["sales"].can_continue:
+        by_kind["expenses"] = [bills(results["sales"].clean)]
+        notes.append(Issue("Note", "You typed your monthly bills. The same amounts are used for every month."))
     for kind in ("expenses", "inventory", "customers", "staff_shifts"):
         if kind not in by_kind:
             continue

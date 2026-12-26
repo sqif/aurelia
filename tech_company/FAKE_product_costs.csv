@@ -1,0 +1,14 @@
+SKU,Product,Group,Unit cost,Valid from
+HV01,Work Suite,Software,21.00,2026-01-01
+HV02,Cloud Storage,Cloud,38.00,2026-01-01
+HV02,Cloud Storage,Cloud,53.00,2026-07-01
+HV03,AI Helper,Software,170.00,2026-01-01
+HV04,Security Plan,Software,17.00,2026-01-01
+HV05,Team Chat,Software,13.00,2026-01-01
+HV06,Cloud Servers,Cloud,225.00,2026-01-01
+HV07,Games Club,Games,38.00,2026-01-01
+HV08,Priority Support,Services,118.00,2026-01-01
+HV09,Halvora Book 14,Devices,700.00,2026-01-01
+HV10,Halvora Tab,Devices,368.00,2026-01-01
+HV11,Wireless Headset,Devices,62.00,2026-01-01
+HV12,Docking Station,Devices,88.00,2026-01-01

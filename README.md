@@ -6,17 +6,21 @@ It is a portfolio project by a future MIS (Management Information Systems) stude
 
 **Live demo:** not published yet. _(The link will go here.)_
 
-> **All the data here is FAKE.** Creekside Coffee, a café in Dubai, the flower shop and the hair salon in the
-> pictures do not exist, and every figure about them is invented. It shows the method. It is not proof of real savings: AURELIA has never been used on a real
+> **All the data here is FAKE.** Halvora (a technology company), Creekside Coffee (a café) and Marigold Lane (a flower
+> shop) do not exist, and every figure about them is invented. It shows the method. It is not proof of real savings: AURELIA has never been used on a real
 > business.
 
-![An invented hair salon: each coin is about USD 100 of its sales](docs/images/salon-money.jpg)
+![The opening screen](docs/images/opening.jpg)
+
+![An invented technology company: each blade is one day of its sales](docs/images/tech-money.jpg)
 
 ## What it does
 
 1. **Reads your files.** Only the sales file is needed. Item costs, bills, stock counts, members and staff shifts
-   each show you more. They are CSV files (plain table files that Excel can save). AURELIA guesses what each file
-   and column is, and you can correct it.
+   each show you more. Excel (.xlsx) and CSV files both work. AURELIA guesses what each file and column is, and you
+   can correct it. No file for your costs or bills? Type them in.
+   You can also add closed days, special days, a sales goal, a note, and anything else you count each day, such as
+   visitors. AURELIA shows whether that moves together with sales, and never says that one causes the other.
 2. **Checks them first.** Missing or broken data is named before any result.
 3. **Calculates with ordinary code.** Sales without VAT, item cost, gross profit, margin, and operating profit
    (what is left after rent, wages and waste).
@@ -27,7 +31,7 @@ It is a portfolio project by a future MIS (Management Information Systems) stude
 6. **Leaves the decision to the owner.** Approve and Reject only write down the choice. Nothing in the business
    is changed.
 
-![The evidence behind one finding](docs/images/salon-finding.jpg)
+![The evidence behind one finding](docs/images/tech-finding.jpg)
 
 ![Loading your own files](docs/images/own-files.jpg)
 
@@ -79,7 +83,9 @@ missing, and blocks numbers our code did not calculate) are built and tested wit
 - Not tested: a real AI, real business data, and a real newcomer using the app.
 - Other kinds of business were tried only with small invented files (a salon, a wholesaler and an online shop). There
   are no fair scores for those.
-- Excel files must be saved as CSV first.
+- Old Excel files (.xls) and files with a password must be saved as .xlsx or CSV first.
+- The technology company is a demo, not a test: it was written by an AI that knew the checks. One of its hidden problems
+  is missed, and one finding is a false alarm (`fake_data_maker/ANSWERS_TECH_COMPANY.md`).
 - Discounts kept in their own column are not taken off. AURELIA warns you when it sees one.
 - In the new design, decisions are kept in the browser only.
 - No check for discounts, for one product being returned more often, or for members leaving one by one.
@@ -114,7 +120,8 @@ Your browser opens by itself. After the first time, you can just double-click `S
 
 The app runs only on your own computer. Your files are read there, are not saved, and are not sent anywhere. The page
 offers "Use my own files" only when that local program is running, so a copy on a website shows only the invented
-businesses. There are two looks: cream (the normal one) and blue (add `/blue.html` to the address).
+businesses. There are three looks: cream (the normal one), blue (add `/blue.html` to the
+address) and a mix of both (add `/mixed.html`).
 
 Other things to try:
 
@@ -141,7 +148,8 @@ for free.
 | `aurelia/` | Loading, checks, calculations, the nine checks, and the AI rules |
 | `aurelia/match.py`, `report.py`, `server.py` | Understand any business's files, build the report, and pass it to the page |
 | `app.py`, `screens/` | The first version of the app, made with Streamlit |
-| `sample_data/`, `second_business/` | The two fake businesses |
+| `aurelia/excel.py`, `extras.py` | Read Excel files, and use the optional information |
+| `tech_company/`, `sample_data/`, `second_business/` | The three fake businesses |
 | `fake_data_maker/` | Makes the fake data and holds the hidden answers. The app never reads it |
 | `tests/` | Automatic tests |
 | `docs/` | The brief, plan, progress, results and demo script |

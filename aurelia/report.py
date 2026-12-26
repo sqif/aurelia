@@ -5,7 +5,7 @@ import re
 
 import pandas as pd
 
-from aurelia import calculate, checks, findings, match, overview, sample
+from aurelia import calculate, checks, extras, findings, match, overview, sample
 
 FILE_WORDS = {"sales.csv": "sales file", "item_costs.csv": "item costs file", "expenses.csv": "expenses file",
               "inventory.csv": "stock counts file", "customers.csv": "customers file", "staff_shifts.csv": "staff shifts file"}
@@ -59,16 +59,27 @@ def _finding(f):
                   "rows": [[str(i)] * named + [str(c) for c in row] for i, row in zip(table.index, table.values)]}}
 
 
-def build(files, name, kind, currency="AED", vat=calculate.DEFAULT_VAT_PERCENT, **limits):
-    """files comes from match.prepare. Returns plain lists and numbers, ready to send to the screen."""
+def _without_vat_words(part):
+    if isinstance(part, str):
+        return re.sub(r",? without VAT", "", part.replace(" Amounts are without VAT.", ""))
+    if isinstance(part, dict):
+        return {k: _without_vat_words(v) for k, v in part.items()}
+    return [_without_vat_words(v) for v in part] if isinstance(part, list) else part
+
+
+def build(files, name, kind, currency="AED", vat=calculate.DEFAULT_VAT_PERCENT, told=None, **limits):
+    """files comes from match.prepare. Returns plain lists and numbers, ready to send to the screen.
+
+    told: the optional things the owner added (closed, events, goal, note, daily). See extras.py.
+    """
     token = overview.CURRENCY.set(currency)
     try:
-        return _build(files, name, kind, currency, vat, limits)
+        return _build(files, name, kind, currency, vat, told or {}, limits)
     finally:
         overview.CURRENCY.reset(token)
 
 
-def _build(files, name, kind, currency, vat, limits):
+def _build(files, name, kind, currency, vat, told, limits):
     sales, others = files.sales, files.others
     costs = files.costs if files.costs and files.costs.can_continue else None
     lines = calculate.line_figures(sales.clean, costs.clean if costs else None, vat)
@@ -98,6 +109,14 @@ def _build(files, name, kind, currency, vat, limits):
     label = f"{start:%b %Y}" if len(whole) == 1 else f"{start:%b %Y} to {end:%b %Y}" if whole else "the whole period"
 
     issues = list(files.notes) + checks.all_issues(sales, costs, others)
+    if told.get("closed"):
+        issues = extras.closed_days(issues, sales.clean, told["closed"])
+    problems = [_finding(f) for f in findings.ranked(results)]
+    near = extras.near(told.get("events", ()), start - pd.DateOffset(months=len(whole)), end)
+    for problem in problems:
+        problem["others"] += near
+    if not vat:  # there is no tax in these prices, so the words about it would only confuse
+        problems = _without_vat_words(problems)
     if files.costs and not costs:
         issues += [i for i in files.costs.issues if i.level != "Note"]
     aside = {"Sales": sales, "Item costs": files.costs, **{match.KINDS[k]["label"]: r for k, r in others.items()}}
@@ -121,5 +140,7 @@ def _build(files, name, kind, currency, vat, limits):
                              "rcost": _r(now["item_cost"].get(i)), "runits": _r(sold_now.get(i, 0))}
                             for i, a in view.products.iterrows()), key=lambda p: (-(p["gross"] or 0), -p["net"])),
         "checks": [{"n": c.number, "name": c.name, "status": plain(c.status), "notes": [plain(n) for n in c.notes]} for c in results],
-        "findings": [_finding(f) for f in findings.ranked(results)],
+        "findings": problems,
+        "told": {"events": told.get("events", []), "note": told.get("note", ""), "goal": extras.goal(lines, told.get("goal")),
+                 "links": extras.links(lines, told.get("daily", ()), told.get("day_first"))},
     }

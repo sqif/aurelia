@@ -71,6 +71,18 @@ window.Aurelia = (() => {
     const checked = () => `<details><summary>What AURELIA checked</summary>${D.checks.map(c => `<p><b>${esc(c.name)}.</b> ${esc(c.status)}</p>`).join("")}</details>
         <details><summary>The files and limits used</summary>${list(D.used.map(([n, rows, aside]) => `${n}: ${rows.toLocaleString("en-US")} rows used${aside ? `, ${aside.toLocaleString("en-US")} set aside` : ""}`))}${D.notes.length ? list(D.notes) : ""}
           <p>A product earns too little when it keeps less than ${D.rules.margin}% of each sale. Too much is thrown away above ${D.rules.waste}%. At least ${D.rules.staff} ${D.rules.staff === 1 ? "person is" : "people are"} needed at any time. Problems under ${aed(D.rules.smallest)} a month are only named.</p></details>`;
+    // The optional things the owner added: a goal, other numbers by day, special days and a note.
+    function told() {
+      const t = D.told; if (!t || !(t.goal || t.links.length || t.events.length || t.note)) return "";
+      const day = d => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+      const bars = rows => { const top = Math.max(1e-9, ...rows.map(r => r[1])); return `<div class="bars">${rows.map(([l, v, on], i) => `<div class="${on ? "on" : ""}" style="--share:${(Math.max(0, v) / top * 100).toFixed(1)}%;--i:${i}"><span>${esc(l)}</span><i></i><b>${Math.round(v).toLocaleString("en-US")}</b></div>`).join("")}</div>`; };
+      const g = t.goal;
+      return `<h2>From the extra information</h2>
+        ${g ? g.now === null ? `<p>Your goal of ${aed(g.target)} a month cannot be compared yet: there is no whole month of sales.</p>` : `<p><b>Sales goal.</b> ${g.now >= g.target ? "Reached" : `${aed(g.target - g.now)} a month to go`}, looking at the latest ${g.months === 1 ? "whole month" : `${g.months} whole months`}.</p>${bars([["Goal", g.target], ["Now, a month", g.now, true]])}` : ""}
+        ${t.links.map(l => `<p><b>${esc(l.name)}.</b> ${esc(l.words)}</p>${l.bars.length ? bars(l.bars.map((b, i) => [...b, i === 1])) : ""}`).join("")}
+        ${t.events.length ? `<p><b>Special days.</b> These are mentioned beside any problem from the same time.</p>${list(t.events.map(e => `${e.what}: ${e.from === e.to ? day(e.from) : `${day(e.from)} to ${day(e.to)}`}`))}` : ""}
+        ${t.note ? `<p><b>Your note.</b> It does not change any figure.</p><p class="note">${esc(t.note)}</p>` : ""}`;
+    }
     const row = f => `<button class="row" data-finding="${esc(f.key)}" style="--share:${(f.aed / biggest * 100).toFixed(1)}%">
         <span class="row-title">${esc(f.title)}</span>
         <span class="row-money">${money(f)}<small> a month</small></span>
@@ -92,10 +104,10 @@ window.Aurelia = (() => {
         : kept !== null ? `Out of every ${c} 100 sold, ${c}\u00a0${kept.toFixed(2)} is left after paying for what was sold` : `Sales were ${aed(t.net_sales)}. Profit cannot be shown yet`;
       return `<h1>${title}</h1>
         <p class="lead">Sales were ${aed(t.net_sales)} from ${period()}${D.vat ? ", without VAT" : ""}. ${kept === null ? "Add a file with what each product costs you to see profit." : "This is where it went."} ${D.fake ? `${esc(D.name)} is an invented ${esc(D.kind)}.` : `These are ${esc(D.name)}'s own files.`}</p>
-        ${full ? "" : `<div class="stop"><b>What is left for the owner cannot be shown yet</b><p>Some records are missing, and AURELIA does not guess:</p>${list(D.missing.map(([why, days]) => `${why} (${days} ${days === 1 ? "day" : "days"})`))}</div>`}
+        ${full ? "" : `<div class="stop"><b>What is left for the owner cannot be shown yet</b><p>Some records are missing, and AURELIA does not guess:</p>${list(D.missing.map(([why, days]) => `${why} (${days} ${days === 1 ? "day" : "days"})`))}${D.fake ? "" : `<p><button class="main" data-more-files>Add what is missing</button></p>`}</div>`}
         ${gaps()}
         <dl class="split">${parts().map(([n, v, c]) => `<div class="${c}" style="--share:${(v / whole * 100).toFixed(1)}%"><dt>${n}</dt><dd>${aed(v)}</dd><i></i></div>`).join("")}</dl>
-        ${D.findings.length ? `<button class="main" data-finding="${esc(D.findings[0].key)}">Show me what to look at first</button>` : `<p>No problem of ${aed(D.rules.smallest)} a month or more was found.</p>`}${checked()}`;
+        ${D.findings.length ? `<button class="main" data-finding="${esc(D.findings[0].key)}">Show me what to look at first</button>` : `<p>No problem of ${aed(D.rules.smallest)} a month or more was found.</p>`}${told()}${checked()}`;
     }
 
     function findings(view) {

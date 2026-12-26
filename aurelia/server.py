@@ -8,13 +8,16 @@ import base64
 import binascii
 import json
 import re
+from datetime import date
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from aurelia import load, match, report
+from aurelia import extras, load, match, report
 
 WEB = Path(__file__).resolve().parent.parent / "web"
 BIGGEST_MB, MOST_FILES = 60, 40
+MOST_TYPED = 30  # products whose cost can be typed by hand
+KINDS = {**match.KINDS, "daily": extras.DAILY}
 # The page may load its fonts and the 3D library, but it may only send data back to this computer.
 POLICY = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; "
           "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
@@ -44,7 +47,7 @@ def _files(request):
 def about():
     """What the page needs to draw the matching screen."""
     return {kind: {"label": k["label"], "why": k["why"], "needs": k["needs"],
-                   "fields": [{"name": f.name, "label": f.label} for f in k["fields"]]} for kind, k in match.KINDS.items()}
+                   "fields": [{"name": f.name, "label": f.label} for f in k["fields"]]} for kind, k in KINDS.items()}
 
 
 def look(request):
@@ -53,18 +56,23 @@ def look(request):
     for sent in _files(request):
         name, data = _read(sent)
         try:
-            table = match.read_table(data)
+            tables = match.read_tables(data)
         except load.LoadError as error:
             found.append({"name": name, "error": str(error)})
             continue
-        if table.empty:
-            found.append({"name": name, "error": "The file has column names but no rows."})
-            continue
-        example = {c: next((v for v in table[c].head(200) if v.strip()), "")[:40] for c in table.columns}
-        found.append({"name": name, "rows": len(table), "columns": list(map(str, table.columns)), "example": example,
-                      "kind": match.guess_kind(name, table),
-                      "match": {kind: match.guess_columns(table, kind) for kind in match.KINDS}})
+        found += [_describe(name, sheet, table) for sheet, table in tables]
     return {"files": found, "kinds": about()}
+
+
+def _describe(name, sheet, table):
+    if table.empty:
+        return {"name": name, "sheet": sheet, "error": "The file has column names but no rows."}
+    example = {c: next((v for v in table[c].head(200) if v.strip()), "")[:40] for c in table.columns}
+    found = {kind: match.guess_columns(table, kind) for kind in match.KINDS}
+    found["daily"] = extras.guess_columns(table)
+    kind = match.guess_kind(f"{name} {sheet}", table) or ("daily" if found["daily"]["day"] else None)
+    return {"name": name, "sheet": sheet, "rows": len(table), "columns": list(map(str, table.columns)), "example": example,
+            "kind": kind, "match": found}
 
 
 def _number(value, low, high, words):
@@ -75,43 +83,104 @@ def _number(value, low, high, words):
     return value
 
 
-def analyse(request):
-    """Step 2: check, calculate and look for problems. Returns a report, a question, or what must be put right."""
+def _given(request):
+    """The files as (name, kind, table, mapping), with every part checked."""
     given = []
     for sent in _files(request):
         name, data = _read(sent)
         kind, mapping = sent.get("kind"), sent.get("match")
-        if kind not in match.KINDS or not isinstance(mapping, dict):
+        if kind not in KINDS or not isinstance(mapping, dict):
             raise BadRequest("A file has no kind.")
         try:
-            table = match.read_table(data)
+            table = match.read_table(data, sent.get("sheet") if isinstance(sent.get("sheet"), str) else None)
         except load.LoadError as error:
-            return {"stop": f"{name}: {error}"}
-        allowed = {f.name for f in match.KINDS[kind]["fields"]}
+            raise match.Problem(f"{name}: {error}") from error
+        allowed = {f.name for f in KINDS[kind]["fields"]}
         if any(k not in allowed or (c is not None and c not in table.columns) for k, c in mapping.items()):
             raise BadRequest("A column in the matching does not exist.")
-        given.append((kind, table, mapping))
-    about_it, limits = request.get("about") or {}, request.get("limits") or {}
-    currency = str(about_it.get("currency", "AED"))
-    if not re.fullmatch(r"[A-Z]{3}", currency):
-        return {"stop": "The currency must be three letters, such as AED."}
-    day_first = request.get("day_first")
+        given.append((name, kind, table, mapping))
+    return given
+
+
+def products(request):
+    """The best-selling products, so that the owner can type what each one costs."""
+    given = [(kind, table, mapping) for _, kind, table, mapping in _given(request) if kind == "sales"]
     try:
-        chosen = {"margin_pct": _number(limits.get("margin"), 0, 100, "The margin limit"),
-                  "waste_pct": _number(limits.get("waste"), 0, 100, "The waste limit"),
-                  "staff": _number(limits.get("staff"), 0, 1000, "The number of people"),
-                  "smallest": _number(limits.get("smallest"), 0, 10**9, "The smallest problem")}
-        vat = _number(about_it.get("vat"), 0, 99, "The tax")
-        if vat is None:
-            raise match.Problem("Say how much tax (VAT) is included in your prices. Write 0 if there is none.")
-        files = match.prepare(given, day_first if isinstance(day_first, bool) else None,
-                              **{k: about_it.get(k) is True for k in ("no_item_costs", "no_staff", "no_waste")})
+        files = match.prepare(given, request.get("day_first") is not False)  # only the names are used, so either order will do
+    except match.Problem as problem:
+        return {"stop": report.plain(str(problem))}
+    lines = files.sales.clean
+    sold = (lines["quantity"] * lines["unit_price_aed"]).groupby(lines["product_id"]).sum().sort_values(ascending=False)
+    price = lines.groupby("product_id")["unit_price_aed"].median()
+    return {"products": [{"name": str(files.names.get(i, i)), "price": round(float(price[i]), 2)} for i in sold.index[:MOST_TYPED]],
+            "all": len(sold)}
+
+
+def _text(value, longest):
+    return str(value).strip()[:longest] if isinstance(value, str) else ""
+
+
+def _amounts(sent, words, most):
+    """{name: amount} typed by the owner. Empty boxes are left out."""
+    if not isinstance(sent, dict) or len(sent) > most:
+        return {}
+    amounts = {_text(name, 200): _number(value, 0, 10**10, words) for name, value in sent.items()}
+    return {name: value for name, value in amounts.items() if name and value is not None}
+
+
+def _day(value):
+    try:
+        return date.fromisoformat(value).isoformat()
+    except (TypeError, ValueError):
+        raise match.Problem("A special day needs a date.") from None
+
+
+def _events(sent):
+    events = []
+    for event in sent[:20] if isinstance(sent, list) else []:
+        if isinstance(event, dict) and (what := _text(event.get("what"), 80)):
+            start = _day(event.get("from"))
+            end = _day(event["to"]) if event.get("to") else start
+            events.append({"what": what, "from": min(start, end), "to": max(start, end)})
+    return events
+
+
+def analyse(request):
+    """Step 2: check, calculate and look for problems. Returns a report, a question, or what must be put right."""
+    try:
+        return _analyse(request)
     except match.DateOrder as question:
         return {"ask": "dates", "about": question.args[0]}
     except match.Problem as problem:
         return {"stop": report.plain(str(problem))}
-    name = str(about_it.get("name") or "").strip()[:60] or "My business"
-    return {"report": report.build(files, name, "business", currency, vat, **chosen)}
+
+
+def _analyse(request):
+    given = _given(request)
+    more = request.get("more") if isinstance(request.get("more"), dict) else {}
+    about_it, limits = request.get("about") or {}, request.get("limits") or {}
+    currency = str(about_it.get("currency", "AED"))
+    if not re.fullmatch(r"[A-Z]{3}", currency):
+        return {"stop": "The currency must be three letters, such as AED."}
+    day_first = request.get("day_first") if isinstance(request.get("day_first"), bool) else None
+    chosen = {"margin_pct": _number(limits.get("margin"), 0, 100, "The margin limit"),
+              "waste_pct": _number(limits.get("waste"), 0, 100, "The waste limit"),
+              "staff": _number(limits.get("staff"), 0, 1000, "The number of people"),
+              "smallest": _number(limits.get("smallest"), 0, 10**9, "The smallest problem")}
+    vat = _number(about_it.get("vat"), 0, 99, "The tax")
+    if vat is None:
+        raise match.Problem("Say how much tax (VAT) is included in your prices. Write 0 if there is none.")
+    bills = _amounts(more.get("bills"), "A monthly bill", 40)
+    files = match.prepare([(kind, table, mapping) for _, kind, table, mapping in given if kind != "daily"], day_first,
+                          **{k: about_it.get(k) is True for k in ("no_item_costs", "no_staff", "no_waste")},
+                          typed_costs=_amounts(more.get("costs"), "The cost of a product", MOST_TYPED),
+                          bills=(lambda sales: extras.bills_table(bills, sales)) if bills else None)
+    told = {"closed": sorted({d for d in more.get("closed") or [] if type(d) is int and 0 <= d <= 6}),
+            "events": _events(more.get("events")), "goal": _number(more.get("goal"), 0, 10**12, "The goal"),
+            "note": _text(more.get("note"), 1000), "day_first": day_first,
+            "daily": [(name, table, mapping) for name, kind, table, mapping in given if kind == "daily"]}
+    name = _text(about_it.get("name"), 60) or "My business"
+    return {"report": report.build(files, name, "business", currency, vat, told, **chosen)}
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -155,7 +224,7 @@ class Handler(SimpleHTTPRequestHandler):
         self._answer(405, {})
 
     def do_POST(self):
-        work = {"/api/look": look, "/api/analyse": analyse}.get(self.path)
+        work = {"/api/look": look, "/api/products": products, "/api/analyse": analyse}.get(self.path)
         kind = (self.headers.get("Content-Type") or "").split(";")[0].strip()
         size = self.headers.get("Content-Length") or ""
         if not self._from_here() or kind != "application/json":
