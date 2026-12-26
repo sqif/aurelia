@@ -59,7 +59,7 @@ window.Aurelia = (() => {
   const SORTS = { gross: ["Earns the most", p => p.gross ?? -1], units: ["Sells the most", p => p.units], margin: ["Keeps the most of each sale", p => p.margin ?? -1] };
 
   function start({ panel, nav, key, onChange }) {
-    const state = { view: "home", finding: null, product: null, asked: null, top: "results", sort: "gross", lab: {} };
+    const state = { view: "home", finding: null, product: null, asked: null, top: "results", part: "evidence", sort: "gross", lab: {} };
     let decided = {};
     const place = () => D.id === "cafe" ? key : `${key}-${D.id}${D.id === "own" ? "-" + D.name : ""}`;
     const nice = v => [.06, .12, .3, .6, 1.2, 3, 6, 12, 24, 36, 60, 120, 240, 600, 1200, 3000, 6000, 12000, 60000, 240000].reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a);
@@ -80,7 +80,8 @@ window.Aurelia = (() => {
     // The three small tabs at the top of the panel. The last two say how the results were found.
     const TOPS = [["results", "Results"], ["checked", "What was checked"], ["files", "Files and limits"]];
     const hasTops = () => !byKey[state.finding] && (state.view === "home" || !!HEAD[state.view]);
-    const tops = () => `<div class="tops" role="group" aria-label="What to show">${TOPS.map(([id, n]) => `<button data-top="${id}" aria-pressed="${id === state.top}">${n}</button>`).join("")}</div>`;
+    const PARTS = [["evidence", "Evidence"], ["money", "Money"], ["sure", "How sure"], ["reasons", "Reasons"], ["action", "Action"]]; // the same, inside one finding
+    const strip = (all, kind, now) => `<div class="tops ${kind}" role="group" aria-label="What to show">${all.map(([id, n]) => `<button data-${kind}="${id}" aria-pressed="${id === now}">${n}</button>`).join("")}</div>`;
     const line = (name, value, more = "") => `<li><span>${esc(name)}</span><b>${esc(value)}</b>${more}</li>`;
     function checked() {
       const rows = D.checks.map(c => {
@@ -146,22 +147,25 @@ window.Aurelia = (() => {
       const top = Math.max(1e-9, ...f.chart.bars.map(b => b[1]));
       const unit = f.chart.axis.includes("%") ? v => v.toFixed(1) + "%" : v => v.toLocaleString("en-US", { maximumFractionDigits: v < 100 ? 2 : 0, minimumFractionDigits: v < 100 ? 2 : 0 });
       const d = decided[f.key];
-      return `<button class="back" data-back>Back to the list</button>
+      const about = {
+        evidence: () => `<p>${esc(f.saw)}</p>
+          <h2>The evidence</h2><p class="small">${esc(f.chart.axis)}. The strong bars are the ones this is about.</p>
+          <div class="bars">${f.chart.bars.map(([l, v, on], i) => `<div class="${on ? "on" : ""}" style="--share:${(Math.max(0, v) / top * 100).toFixed(1)}%;--i:${i}"><span>${esc(l)}</span><i></i><b>${unit(v)}</b></div>`).join("")}</div>
+          <details><summary>The same figures as a table</summary><div class="scroll"><table><thead><tr>${f.table.cols.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${f.table.rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+            <p class="small">From ${f.sources.map(s => `${esc(s[0])} (${s[1].toLocaleString("en-US")} ${s[1] === 1 ? "row" : "rows"})`).join(" and ")}. Dates: ${esc(f.period)}.</p></details>`,
+        money: () => `<h2>How the money is worked out</h2><p>${esc(f.formula)}</p>`,
+        sure: () => `<h2>How sure we are: ${esc(f.sure)}</h2><p>${esc(f.why)}</p>`,
+        reasons: () => `<h2>Possible reasons, not proven</h2>${list(f.reasons)}<h2>Other explanations</h2>${list(f.others)}`,
+        action: () => `<h2>Check this first</h2>${list(f.check)}
+          <div class="act"><h2>Suggested action</h2><p>${esc(f.action)}</p>
+            <div class="choose"><button class="main" data-decide="Approved" aria-pressed="${d?.what === "Approved"}">Approve</button><button data-decide="Rejected" aria-pressed="${d?.what === "Rejected"}">Reject</button></div>
+            <p class="small" role="status">${d ? `${d.what}. You can still change your mind.` : "This only saves your decision. It changes nothing in the business."}</p>${d && after(f) ? `<button data-finding="${esc(after(f).key)}">Next: ${esc(after(f).title)}</button>` : ""}</div>`,
+      };
+      // The title and the amount stay in sight. The tabs at the top change what is below them.
+      return `${strip(PARTS, "part", state.part)}<button class="back" data-back>Back to the list</button>
         <h1>${esc(f.title)}</h1>
-        <p class="big">${money(f)}<small> a month, ${esc(f.kind)}${f.estimate ? ", an estimate" : ""}</small></p>
-        <p>${esc(f.saw)}</p>
-        <h2>The evidence</h2><p class="small">${esc(f.chart.axis)}. The strong bars are the ones this is about.</p>
-        <div class="bars">${f.chart.bars.map(([l, v, on], i) => `<div class="${on ? "on" : ""}" style="--share:${(Math.max(0, v) / top * 100).toFixed(1)}%;--i:${i}"><span>${esc(l)}</span><i></i><b>${unit(v)}</b></div>`).join("")}</div>
-        <details><summary>The same figures as a table</summary><div class="scroll"><table><thead><tr>${f.table.cols.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${f.table.rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
-          <p class="small">From ${f.sources.map(s => `${esc(s[0])} (${s[1].toLocaleString("en-US")} ${s[1] === 1 ? "row" : "rows"})`).join(" and ")}. Dates: ${esc(f.period)}.</p></details>
-        <details><summary>How the money is worked out</summary><p>${esc(f.formula)}</p></details>
-        <details open><summary>How sure we are: ${esc(f.sure)}</summary><p>${esc(f.why)}</p></details>
-        <details><summary>Possible reasons, not proven</summary>${list(f.reasons)}</details>
-        <details><summary>Other explanations</summary>${list(f.others)}</details>
-        <h2>Check this first</h2>${list(f.check)}
-        <div class="act"><h2>Suggested action</h2><p>${esc(f.action)}</p>
-          <div class="choose"><button class="main" data-decide="Approved" aria-pressed="${d?.what === "Approved"}">Approve</button><button data-decide="Rejected" aria-pressed="${d?.what === "Rejected"}">Reject</button></div>
-          <p class="small" role="status">${d ? `${d.what}. You can still change your mind.` : "This only saves your decision. It changes nothing in the business."}</p>${d && after(f) ? `<button data-finding="${esc(after(f).key)}">Next: ${esc(after(f).title)}</button>` : ""}</div>`;
+        <p class="big">${money(f)}<small> a month, ${esc(f.kind)}${f.estimate ? ", an estimate" : ""}. ${f.sure[0].toUpperCase() + f.sure.slice(1)} certainty.</small></p>
+        ${about[state.part]()}${state.part === "action" ? "" : `<p><button class="main" data-part="action">What to do about it</button></p>`}`;
     }
     // The next finding without a decision, so the owner can go through them one by one.
     const after = f => { const i = D.findings.indexOf(f); return [...D.findings.slice(i + 1), ...D.findings.slice(0, i)].find(x => !decided[x.key]); };
@@ -240,7 +244,7 @@ window.Aurelia = (() => {
 
     function draw(keep) {
       const f = byKey[state.finding];
-      panel.innerHTML = (hasTops() ? tops() : "") + (f ? detail(f) : hasTops() && state.top === "checked" ? checked() : hasTops() && state.top === "files" ? files() : state.view === "home" ? home() : state.view === "products" ? products() : state.view === "decisions" ? decisions() : state.view === "ask" ? ask() : findings(state.view));
+      panel.innerHTML = (hasTops() ? strip(TOPS, "top", state.top) : "") + (f ? detail(f) : hasTops() && state.top === "checked" ? checked() : hasTops() && state.top === "files" ? files() : state.view === "home" ? home() : state.view === "products" ? products() : state.view === "decisions" ? decisions() : state.view === "ask" ? ask() : findings(state.view));
       if (!keep) panel.scrollTop = 0;
       fillLab();
       nav.innerHTML = VIEWS.map(([id, n]) => `<button data-view="${id}"${id === state.view ? ' aria-current="page"' : ""}>${n}${id === "decisions" ? ` <small>${done()}/${D.findings.length}</small>` : HEAD[id] ? ` <small>${group(id).length}</small>` : ""}</button>`).join("");
@@ -271,7 +275,7 @@ window.Aurelia = (() => {
       if (show.product) { const kept = state.sort; state.sort = priced() ? "gross" : "units"; const lit = [show.product], order = shown(lit); base.sort = state.sort; state.sort = kept; return onChange({ ...base, view: "products", layout: "products", lit, order }); }
       onChange({ ...base, layout: show.from ? "months" : "ask", about: show });
     }
-    const go = change => { Object.assign(state, { finding: null, product: null, asked: null, top: "results", tested: false }, change); draw(); };
+    const go = change => { Object.assign(state, { finding: null, product: null, asked: null, top: "results", part: "evidence", tested: false }, change); draw(); };
     // For the picture: opens a finding, or chooses one product. The list of best products stays where it was scrolled to.
     const open = id => go({ finding: id, view: groupOf(byKey[id]) });
     function pick(name) { if (state.view === "ask") return go({ view: "products", product: name }); state.product = state.product === name ? null : name; draw(true); [...panel.querySelectorAll("[data-product]")].find(b => b.dataset.product === state.product)?.scrollIntoView({ block: "nearest" }); }
@@ -286,7 +290,7 @@ window.Aurelia = (() => {
       if (s.finding) open(s.finding);
       else if (s.ask) question(s.ask);
       else if (s.see) go({ view: "products", product: s.see });
-      else if (s.top) { state.top = s.top; draw(); panel.querySelector(`[data-top="${s.top}"]`).focus({ preventScroll: true }); }
+      else if (s.top || s.part) { if (s.top) state.top = s.top; else state.part = s.part; draw(); panel.querySelector(".tops [aria-pressed=true]").focus({ preventScroll: true }); }
       else if ("back" in s) go({});
       else if (s.sort) { state.sort = s.sort; draw(true); }
       else if (s.product) pick(s.product);

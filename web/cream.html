@@ -95,7 +95,7 @@ body.off #panel{transform:translateX(100%)}body.off nav{transform:translateY(120
 #panel,nav,header,#key{transition:transform .8s cubic-bezier(.2,.9,.25,1),opacity .5s,visibility 0s}
 body:not(.off) #start{display:none}
 body.off #stage{right:0}
-@media(max-width:1180px){#panel{width:420px;padding-inline:26px}#stage{right:420px}nav{right:420px;max-width:calc(100% - 440px)}header{right:440px}}
+@media(max-width:1180px){#panel{width:420px;padding-inline:26px}#stage{right:420px}nav{right:420px;max-width:calc(100% - 440px)}header,#key{right:440px}}
 @media(max-width:900px){
  #stage{inset:0 0 auto 0;height:47dvh}body.off #stage{height:100dvh}
  #panel{inset:47dvh 0 0 0;width:auto;border-radius:30px 30px 0 0;padding:24px 20px 100px}
@@ -109,7 +109,7 @@ body.off #stage{right:0}
 </style><link rel="stylesheet" href="own.css"></head>
 <body class="off" data-look="Cream" data-other="Mixed" data-address="index.html">
 <div id="stage"><canvas aria-label="Coins grouped by where the money went. The same figures are written in the panel." role="img"></canvas><div id="tags"></div></div>
-<header><span class="brand">AURELIA</span><select class="pick" id="pick" aria-label="Business"></select><button class="pick" id="back" aria-label="Back to the opening screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4.5l8 7M6.5 9.8V19.5h11V9.8"/></svg><span>Home</span></button></header>
+<header><button class="brand" id="back" title="Back to the opening screen" aria-label="AURELIA, back to the opening screen">AURELIA</button><select class="pick" id="pick" aria-label="Business"></select></header>
 <p id="key"></p>
 <nav aria-label="Sections"></nav>
 <main id="panel" tabindex="-1"></main>

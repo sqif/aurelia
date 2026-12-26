@@ -13,7 +13,7 @@ const HUB = 1.55, LONG = 3.6;
 const nice = d => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
 
 var mode = "off"; // off, spin or on
-let gl = null, scene, cam, mesh, rig, ring, core, W = 1, H = 1;
+let gl = null, scene, cam, mesh, rig, ring, core, badge, W = 1, H = 1;
 const blades = [];
 // Loads the chosen business: one blade for each day of sales.
 function load() {
@@ -62,11 +62,26 @@ function build() {
   const hub = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.58, .62, 96), black); rig.add(hub);
   [[1.5, .07, .3], [1.12, .035, .33], [.8, .035, .33]].forEach(([r, t, y]) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, t, 16, 120), metal); m.rotation.x = Math.PI / 2; m.position.y = y; rig.add(m); });
   core = new THREE.Mesh(new THREE.CylinderGeometry(.62, .62, .1, 72), new THREE.MeshBasicMaterial({ color: 0x101820 })); core.position.y = .32; rig.add(core);
+  badge = engraved(); scene.add(badge); // not part of what turns, so it can always be read
   ring = new THREE.Mesh(new THREE.TorusGeometry(HUB + LONG + .32, .045, 12, 220), metal); ring.rotation.x = Math.PI / 2; rig.add(ring);
   if (LOOK.coins) {
     ring.visible = false; purse = new THREE.InstancedMesh(new THREE.CylinderGeometry(.155, .155, .07, 28), new THREE.MeshStandardMaterial({ metalness: .25, roughness: .45 }), 100);
     purse.frustumCulled = false; for (let i = 0; i < 100; i++) { coins.push({ s: 1, ts: 1, r: 3, a: i * 2.4, tr: 3, ta: i * 2.4, c: [.5, .3, .15], tc: [.5, .3, .15], tip: "" }); purse.setColorAt(i, new THREE.Color(.5, .3, .15)); } rig.add(purse);
   }
+}
+// The name on the middle, inside a ring of small marks. It is clear only when the picture is close.
+function engraved() {
+  const c = document.createElement("canvas"), g = c.getContext("2d"), N = c.width = c.height = 1024, own = getComputedStyle($(".brand")), font = px => `600 ${px}px ${own.fontFamily}`;
+  const map = new THREE.CanvasTexture(c); map.anisotropy = gl.capabilities.getMaxAnisotropy();
+  const write = () => {
+    g.clearRect(0, 0, N, N); g.fillStyle = g.strokeStyle = "#" + new THREE.Color(LOOK.hub).getHexString(); g.textAlign = "center"; g.textBaseline = "middle";
+    g.font = font(100); g.font = font(100 * N * .74 / g.measureText("AURELIA").width); g.fillText("AURELIA", N / 2, N / 2);
+    g.lineWidth = 5; g.lineCap = "round"; for (let i = 0; i < 72; i++) { const a = i / 72 * TAU, x = Math.cos(a) * N / 2, y = Math.sin(a) * N / 2, from = i % 6 ? .9 : .86; g.beginPath(); g.moveTo(N / 2 + x * from, N / 2 + y * from); g.lineTo(N / 2 + x * .94, N / 2 + y * .94); g.stroke(); }
+    map.needsUpdate = true;
+  };
+  write(); document.fonts?.load(font(100), "AURELIA").then(write, () => {});
+  const m = new THREE.Mesh(new THREE.CircleGeometry(.61, 72), new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.position.y = .376; m.visible = false; return m;
 }
 let hot = null, over = false; // the part under the mouse, and whether the mouse is on the picture
 const eye = { z: 1, x: .5, y: .5 }, seen = { z: 1, x: .5, y: .5 }; // how close, and the middle of the view: wanted, and now
@@ -222,6 +237,7 @@ function frame(t) {
     purse.instanceMatrix.needsUpdate = purse.instanceColor.needsUpdate = true;
   }
   core.material.color.setRGB(...(mode === "off" ? LOOK.coreOff : LOOK.coreOn));
+  const clear = mode === "on" ? Math.max(0, Math.min(1, (seen.z - 1.5) / 3.7)) : 0; badge.material.opacity = clear * clear * (3 - 2 * clear); badge.visible = clear > 0;
   gl.render(scene, cam);
   const spans = marks.children;
   labels.forEach((l, i) => {
@@ -248,7 +264,9 @@ function look(z, u = .5, v = .5) {
   document.body.classList.toggle("near", z > 1); near.querySelector("[data-by='0']").hidden = z === 1; near.querySelector("[data-by='.62']").disabled = z === 1; near.querySelector("[data-by='1.6']").disabled = z === 6;
 }
 function move(x, y) { const half = .5 / eye.z, keep = v => Math.max(half, Math.min(1 - half, v)); eye.x = keep(x); eye.y = keep(y); }
-near.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const by = +b.dataset.by; look(by ? eye.z * by : 1, .5, W > 600 ? .46 : .5); if (b.hidden || b.disabled) near.querySelector("[data-by='1.6']").focus(); });
+// How far down the picture its middle is, so that the buttons zoom to it.
+function heart() { if (!gl) return .5; const c = cam.clone(); c.clearViewOffset(); return (1 - new THREE.Vector3(0, .37, 0).project(c).y) / 2; }
+near.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const by = +b.dataset.by; look(by ? eye.z * by : 1, .5, heart()); if (b.hidden || b.disabled) near.querySelector("[data-by='1.6']").focus(); });
 stage.addEventListener("wheel", e => {
   if (mode !== "on") return; e.preventDefault(); const r = stage.getBoundingClientRect();
   look(eye.z * Math.exp(-Math.max(-120, Math.min(120, e.deltaY * (e.deltaMode ? 30 : 1))) * (e.ctrlKey ? .01 : .0022)), (e.clientX - r.left) / W, (e.clientY - r.top) / H); near.classList.add("known");

@@ -8,8 +8,8 @@ All figures below are from the invented company Halvora.
 | 0:00 | **Start engine** | "AURELIA looks at a business's files and shows where the money goes. This company is invented. I had problems hidden in its files, so the app could be tested." |
 | 0:30 | **Money** | "Sales were 20.2 million dollars. Out of every 100 dollars, the business keeps about 17. The ring shows the rest: each coin is one of those 100 dollars." |
 | 1:00 | **Problems**, then the gold Thursday petal | "Each petal is a day of the week. Thursdays are weak, by about 60,600 dollars a month. That is an estimate." |
-| 1:45 | Scroll down to **Possible reasons, not proven** | "It shows the figures, the formula and other explanations. The data shows what happened together, not why." |
-| 2:30 | **Approve**, then the **Next** button | "The owner decides. Approve only saves my decision. It changes nothing in the business." |
+| 1:45 | **Money**, **How sure** and **Reasons**, at the top of the panel | "It shows the figures, the formula and other explanations. The data shows what happened together, not why." |
+| 2:30 | **Action**, **Approve**, then the **Next** button | "The owner decides. Approve only saves my decision. It changes nothing in the business." |
 | 3:00 | **Ask**, then "Did we make a profit in November 2026?" | "Yes: about 327,000 dollars after all bills. The gold blades are the days it is talking about." |
 | 3:30 | The question about December | "There is no December data, so it refuses instead of guessing." |
 | 4:00 | "How good was November 2026?" | "Here we put in a wrong number on purpose. The code catches it and stops the answer. We wrote these sentences; no AI did." |
@@ -56,7 +56,7 @@ and do not help. Then ask:
 **It is a pass if, within 3 minutes and without help, they say all of these:**
 
 1. Customers spend less per visit, about AED 10,600 a month, medium.
-2. Any point listed under "Check this first" or "Other explanations".
+2. Any point listed under "Check this first" (Action) or "Other explanations" (Reasons).
 3. "Not for sure" or "it is an estimate". A plain "yes" is a fail, even if the rest is right.
 
 Write down their exact words and where they got stuck. Try two or three people if you can.

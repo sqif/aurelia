@@ -31,6 +31,9 @@
 - Claude's choices: five questions for any business, plus two for our examples only (a month with no data, and a wrong answer on purpose). A question that does not suit an owner's data is left out. The checks now work in any currency, not only AED.
 - Not in the new design yet: typing your own question. It needs a paid AI, a spending limit I set, and my yes.
 - My decision after seeing it: "What AURELIA checked" and the files and limits are small tabs at the top of the panel, not lists that open into a long scroll.
+- My decision: inside a finding, the sections are tabs at the top too: Evidence, Money, How sure, Reasons and Action. The amount and the certainty are always in sight.
+- My decision: no separate Home button. Clicking the name AURELIA goes back to the opening screen.
+- My idea: the name AURELIA appears on the gold middle as you zoom in, and fades as you zoom out (mixed and blue looks; cream has no zoom).
 
 ## Easy files and a tech demo (step 12)
 - My decisions: keep the general version and the opening, make adding files very easy, let owners add as much extra information as they like, a made-up technology company as the main demo (not Microsoft: invented figures under a real name could mislead), a way back to the opening, and a third look that mixes cream and blue.

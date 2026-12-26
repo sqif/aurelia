@@ -1,16 +1,17 @@
 /* Zooming in on the 3D picture. */
 #zoom{position:fixed;z-index:3;display:flex;align-items:center;gap:6px;transition:opacity .6s .6s}
-#zoom p{position:absolute;right:0;bottom:54px;margin:0;width:15ch;font-size:13px;line-height:1.4;text-align:right;color:#dbe4ff;transition:opacity .4s;pointer-events:none}#zoom.known p{opacity:0}
+#zoom p{position:absolute;right:0;bottom:54px;margin:0;width:15ch;font-size:13px;line-height:1.4;text-align:right;color:#dbe4ff;transition:opacity .4s;pointer-events:none}#zoom.known p,body.near #zoom p{opacity:0}
 #zoom button{min-width:44px;height:44px;padding:0;border:0;border-radius:var(--o-r2);background:#0b1531cc;color:#fff;font:600 20px/1 inherit;font-size:20px;cursor:pointer}
 #zoom button[data-by="0"]{font-size:14px;padding:0 16px}#zoom button:hover:not(:disabled){background:#0b1531}#zoom button:disabled{opacity:.45;cursor:default}
 #zoom button:focus-visible{outline:3px solid var(--o-mark);outline-offset:2px}
 body.off #zoom{opacity:0;visibility:hidden}#stage{touch-action:none!important}#tip{white-space:pre-line}
-#key,#read{transition:opacity .3s!important}body.near #key,body.near #read,body.near .brand{opacity:0;pointer-events:none}
+#key,#read{transition:opacity .3s!important}body.near #key,body.near #read{opacity:0;pointer-events:none}
 @media(max-width:900px){#zoom p,body:not(.near) #zoom{display:none}}
 /* The three small tabs at the top of the panel, and the short lines inside them. */
 .tops{display:flex;gap:2px;padding:4px;margin:0 0 22px;border-radius:var(--o-r2);background:var(--o-page)}
 #panel .tops button{flex:1 1 auto;min-height:44px;padding:0 10px;border:0;border-radius:var(--o-r2);background:none;color:var(--o-soft);font-size:14px;font-weight:500;white-space:nowrap}
 #panel .tops button:not([aria-pressed=true]):hover{color:var(--o-ink)}#panel .tops [aria-pressed=true]{background:var(--o-main);color:var(--o-main-ink)}
+.tops.part{margin-bottom:16px}#panel .tops.part button{padding:0 6px}@media(max-width:420px){#panel .tops.part button{padding:0 4px;font-size:13px}}
 #panel .lines{list-style:none;margin:0 0 20px;padding:0}.lines li{margin:0;border-top:1px solid var(--o-line)}.lines li:first-child{border-top:0}
 .lines li:not(:has(details)),.lines summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;align-items:baseline;padding:10px 0;font-size:15px;line-height:1.35;font-weight:400}
 .lines b{font-weight:600;text-align:right;white-space:nowrap}.lines small{grid-column:1/-1;font-size:14px;color:var(--o-soft)}
@@ -68,10 +69,12 @@ body.off #zoom{opacity:0;visibility:hidden}#stage{touch-action:none!important}#t
 .o-foot{position:sticky;bottom:0;margin-top:auto;padding:16px 0 20px;background:var(--o-page);display:flex;gap:18px;align-items:center;justify-content:space-between}
 .o-foot p{margin:0;flex:1}.o-ask{background:var(--o-warn);border-radius:var(--o-r);padding:16px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;width:100%}.o-ask p{flex:1 1 320px}
 #own .o-ask button{background:var(--o-main);color:var(--o-main-ink);border-color:var(--o-main)}
-/* Back to the opening screen */
-#back{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;font:inherit;font-weight:500;cursor:pointer;white-space:nowrap}#back svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+/* The name AURELIA goes back to the opening screen, like the logo of any website. */
+#back{flex:none;min-height:44px;margin-left:-12px;padding:0 12px;border-radius:var(--o-r2);white-space:nowrap;cursor:pointer;transition:background .2s,color .2s}
+#back:hover{background:var(--o-main);color:var(--o-main-ink)}#back:focus-visible{outline:3px solid var(--o-mark);outline-offset:2px}body.near #back{background:#0b1531cc;color:#fff}
+header{flex-wrap:nowrap!important}#pick{flex:0 1 auto;min-width:0}
+@media(max-width:900px){#panel{scroll-padding-bottom:90px}}
 .small a{display:inline-block;padding:10px 0;color:inherit;font-weight:600;text-underline-offset:4px}
 .note{white-space:pre-wrap;overflow-wrap:anywhere}
-@media(max-width:900px){header{flex-wrap:nowrap}#pick{flex:0 1 auto;min-width:0}#back,.brand{flex:none}}
 @media(max-width:700px){.o-file,.o-add{padding:14px}.o-file .o-do,.o-add .o-do{grid-column:2/-1;justify-content:flex-start;margin-top:6px}.o-event{grid-template-columns:1fr 1fr}.o-event label:first-child{grid-column:1/-1}.o-extra>div{padding-left:0}.o-pairs>div{grid-template-columns:minmax(0,1fr) 116px}}
-@media(max-width:600px){.o-page{padding:22px 16px 0}#own .o-close{top:18px;right:16px}.o-drop{min-height:220px}.o-foot{flex-direction:column;align-items:stretch;gap:10px;padding:12px 0 16px}#back span{display:none}#back{padding:0 12px}}
+@media(max-width:600px){.o-page{padding:22px 16px 0}#own .o-close{top:18px;right:16px}.o-drop{min-height:220px}.o-foot{flex-direction:column;align-items:stretch;gap:10px;padding:12px 0 16px}}
