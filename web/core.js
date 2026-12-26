@@ -17,6 +17,15 @@ window.Aurelia = (() => {
   const group = view => D.findings.filter(f => groupOf(f) === view);
   const productOf = f => f && groupOf(f) === "opportunities" ? D.products.find(p => p.id === f.key.split(":")[1])?.name : null;
 
+  // A few words for a finding, to write next to the picture.
+  const SHORT = { overstaffed: "Staff hours", falling_spend: "Spend per visit", falling_profit: "Gross profit", falling_sales: "Sales", fewer_regulars: "Regulars", waste: "Thrown away", stock_gap: "Missing stock", low_margin: "Low margin", rising_cost: "Rising cost" };
+  function short(f) {
+    const [k, id] = f.key.split(":"), day = /^(weak|dear)_/.test(k) && /^[0-6]$/.test(id || "") ? WEEK[(+id + 1) % 7] : "";
+    if (day) return k === "dear_day" ? `${day} bills` : k === "weak_hours" ? `${day} hours` : `${day}s`;
+    const thing = k === "waste" || k === "stock_gap" ? id : D.products.find(p => p.id === id)?.name;
+    return SHORT[k] ? SHORT[k] + (thing ? `: ${thing}` : "") : f.title.split(" ").slice(0, 3).join(" ");
+  }
+
   // Chooses which business to show: an example, or the owner's own.
   function use(id) {
     D = ALL[id]; D.id = id;
@@ -139,8 +148,10 @@ window.Aurelia = (() => {
         <h2>Check this first</h2>${list(f.check)}
         <div class="act"><h2>Suggested action</h2><p>${esc(f.action)}</p>
           <div class="choose"><button class="main" data-decide="Approved" aria-pressed="${d?.what === "Approved"}">Approve</button><button data-decide="Rejected" aria-pressed="${d?.what === "Rejected"}">Reject</button></div>
-          <p class="small" role="status">${d ? `${d.what}. You can still change your mind.` : "This only saves your decision. It changes nothing in the business."}</p></div>`;
+          <p class="small" role="status">${d ? `${d.what}. You can still change your mind.` : "This only saves your decision. It changes nothing in the business."}</p>${d && after(f) ? `<button data-finding="${esc(after(f).key)}">Next: ${esc(after(f).title)}</button>` : ""}</div>`;
     }
+    // The next finding without a decision, so the owner can go through them one by one.
+    const after = f => { const i = D.findings.indexOf(f); return [...D.findings.slice(i + 1), ...D.findings.slice(0, i)].find(x => !decided[x.key]); };
 
     // The price tester: plain arithmetic on the sales of the latest whole months, turned into an average month of 30.4 days.
     function sums() {
@@ -221,9 +232,12 @@ window.Aurelia = (() => {
       const f = byKey[state.finding], view = state.view === "opportunities" && !f, about = productOf(f);
       const one = state.product || about || (view && state.tested ? state.lab.name : null);
       const light = one ? [one] : view ? chances() : [];
-      onChange({ ...state, layout: about ? "products" : f ? "finding" : view ? "products" : state.view, lit: light, order: shown(light) });
+      onChange({ ...state, found: state.view === "decisions" ? D.findings : group(state.view), decided: Object.fromEntries(D.findings.map(x => [x.key, decided[x.key]?.what || ""])), layout: about ? "products" : f ? "finding" : view ? "products" : state.view, lit: light, order: shown(light) });
     }
     const go = change => { Object.assign(state, { finding: null, product: null, tested: false }, change); draw(); };
+    // For the picture: opens a finding, or chooses one product. The list of best products stays where it was scrolled to.
+    const open = id => go({ finding: id, view: groupOf(byKey[id]) });
+    function pick(name) { state.product = state.product === name ? null : name; draw(true); [...panel.querySelectorAll("[data-product]")].find(b => b.dataset.product === state.product)?.scrollIntoView({ block: "nearest" }); }
     // Changes to another business and starts again at Money.
     function change(id) { use(id); ready(); go({ view: "home" }); }
 
@@ -231,10 +245,10 @@ window.Aurelia = (() => {
     panel.addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b) return;
       const s = b.dataset;
-      if (s.finding) go({ finding: s.finding, view: groupOf(byKey[s.finding]) });
+      if (s.finding) open(s.finding);
       else if ("back" in s) go({});
       else if (s.sort) { state.sort = s.sort; draw(true); }
-      else if (s.product) { state.product = state.product === s.product ? null : s.product; draw(true); }
+      else if (s.product) pick(s.product);
       else if ("clear" in s) { decided = {}; save(); draw(); }
       else if (s.decide) { decided[state.finding] = { what: s.decide }; save(); draw(true); panel.querySelector(`[data-decide="${s.decide}"]`).focus(); }
     });
@@ -244,7 +258,7 @@ window.Aurelia = (() => {
       fillLab();
     });
     draw();
-    return { go, state, change, redraw: () => draw(true) };
+    return { go, open, pick, state, change, redraw: () => draw(true) };
   }
-  return { get D() { return D; }, get byKey() { return byKey; }, get ids() { return Object.keys(ALL); }, of: id => ALL[id], add: (id, data) => { ALL[id] = data; }, use, parts, complete, priced, period, month, recent, marked, isDay, kind, groupOf, productOf, aed, esc, start, weekday };
+  return { get D() { return D; }, get byKey() { return byKey; }, get ids() { return Object.keys(ALL); }, of: id => ALL[id], add: (id, data) => { ALL[id] = data; }, use, parts, complete, priced, period, month, recent, marked, isDay, short, kind, groupOf, productOf, aed, esc, start, weekday };
 })();

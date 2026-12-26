@@ -26,10 +26,14 @@ It is a portfolio project by a future MIS (Management Information Systems) stude
    (what is left after rent, wages and waste).
 4. **Runs nine fixed checks** and ranks the problems by money and by how sure it is. A check that your files cannot
    answer says so.
-5. **Shows the evidence** for each one: a chart, a table, the files used, the formula, other explanations and
+5. **Lets you explore the picture.** Each tab has its own shape. Zoom in, point at a day to compare it with a usual one,
+   or click a part to open it.
+6. **Shows the evidence** for each one: a chart, a table, the files used, the formula, other explanations and
    what to check first.
-6. **Leaves the decision to the owner.** Approve and Reject only write down the choice. Nothing in the business
+7. **Leaves the decision to the owner.** Approve and Reject only write down the choice. Nothing in the business
    is changed.
+
+![Each tab has its own shape](docs/images/six-tabs.jpg)
 
 ![The evidence behind one finding](docs/images/tech-finding.jpg)
 

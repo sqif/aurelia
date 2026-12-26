@@ -29,6 +29,8 @@
 - Claude's choices: the name Halvora, reading .xlsx with Python's own tools (no add-on), and the rule for "moves together with sales": at least 40 shared days, after taking out what is usual for the weekday and month, and a link of 0.35 or more.
 - A file always wins over what was typed. The goal, the special days and the note change no figure.
 - My decisions after seeing it: the mixed look opens first and cream is the second look, with a calmer navy instead of the bright blue. The two gaps in the demo company's data were removed. The café and the flower shop keep theirs.
+- Each tab has its own arrangement of the same blades: every day (Money), petals for the days of the week (Problems), one fan for each leak (Inefficiencies), slices for products (Opportunities), a shell from first to last (Best products) and a dial (My decisions). I asked for this to be distinct but not wild.
+- The picture is also a tool: zoom with scrolling, pinching or the buttons, click a part to open it, and point at a day to compare it with the average for that weekday. This is in the mixed and blue looks. Cream has its own flat pictures and no zoom.
 - The demo misses the discounts and shows a normal quiet Sunday as a problem. Both are written in its answer file.
 
 ## Any business (step 11)
