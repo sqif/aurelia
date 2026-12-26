@@ -13,7 +13,7 @@ window.Aurelia = (() => {
   const kind = f => f.key.split(":")[0];
   const groupOf = f => KINDS[kind(f)] || "problems";
   const VIEWS = [["home", "Money"], ["problems", "Problems"], ["inefficiencies", "Inefficiencies"],
-    ["opportunities", "Opportunities"], ["products", "Best products"], ["decisions", "My decisions"]];
+    ["opportunities", "Opportunities"], ["products", "Best products"], ["decisions", "My decisions"], ["ask", "Ask"]];
   const group = view => D.findings.filter(f => groupOf(f) === view);
   const productOf = f => f && groupOf(f) === "opportunities" ? D.products.find(p => p.id === f.key.split(":")[1])?.name : null;
 
@@ -59,7 +59,7 @@ window.Aurelia = (() => {
   const SORTS = { gross: ["Earns the most", p => p.gross ?? -1], units: ["Sells the most", p => p.units], margin: ["Keeps the most of each sale", p => p.margin ?? -1] };
 
   function start({ panel, nav, key, onChange }) {
-    const state = { view: "home", finding: null, product: null, sort: "gross", lab: {} };
+    const state = { view: "home", finding: null, product: null, asked: null, sort: "gross", lab: {} };
     let decided = {};
     const place = () => D.id === "cafe" ? key : `${key}-${D.id}${D.id === "own" ? "-" + D.name : ""}`;
     const nice = v => [.06, .12, .3, .6, 1.2, 3, 6, 12, 24, 36, 60, 120, 240, 600, 1200, 3000, 6000, 12000, 60000, 240000].reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a);
@@ -209,9 +209,25 @@ window.Aurelia = (() => {
         <p class="small">Saved in this browser only. AURELIA changes nothing in the business.</p>`;
     }
 
+    // Ask AURELIA: ready-made questions. AURELIA's own code worked out every answer, so no AI is needed.
+    const STATUS = { answered: "Answered", refused: "Not answered, and here is why", blocked: "Stopped by the check" };
+    function ask() {
+      const all = D.ask, a = all[state.asked], show = a ? a.show : {};
+      const others = `<div class="asks">${all.map((q, i) => i === state.asked ? "" : `<button data-ask="${i}">${esc(q.q)}</button>`).join("")}</div>`;
+      const off = `<p class="small">The AI is switched off, so you cannot type your own question yet. ${D.fake ? "We wrote these sentences, not an AI. The figures, refusals and checks are real." : "AURELIA's own code answers these. Nothing is sent anywhere."}</p>`;
+      if (!a) return `<h1>Ask AURELIA</h1><p class="lead">Pick a question. The answer comes from ${D.fake ? `the files of ${esc(D.name)}` : "your files"}, with the figures behind it.</p>${others}${off}`;
+      return `<h1 class="asked">${esc(a.q)}</h1>
+        <div class="answer ${a.status}"><b>${STATUS[a.status]}</b><p>${esc(a.text)}</p>${a.points.length ? list(a.points) : ""}</div>
+        ${a.about ? `<p class="small">${esc(a.about)}</p>` : ""}
+        ${show.finding ? `<div class="rows">${row(byKey[show.finding])}</div>` : show.product ? `<button class="main" data-see="${esc(show.product)}">See it next to the others</button>` : ""}
+        ${a.figures.length ? `<details${a.status === "blocked" ? " open" : ""}><summary>The figures behind it</summary><div class="scroll"><table><tbody>${a.figures.map(([who, what, when, v]) => `<tr><td>${esc(who || what)}<br><span class="small">${esc(who ? `${what}, ${when}` : when)}</span></td><td>${esc(v)}</td></tr>`).join("")}</tbody></table></div>${a.more ? `<p class="small">And ${a.more.toLocaleString("en-US")} more, on Best products.</p>` : ""}</details>` : ""}
+        ${a.sources.length || a.notes.length ? `<details><summary>Where it comes from</summary>${a.sources.map(([when, used]) => `<p>${esc(when)}. From ${used.map(([n, rows]) => `the ${esc(n)} (${rows.toLocaleString("en-US")} ${rows === 1 ? "row" : "rows"})`).join(", ")}.</p>`).join("")}${a.notes.length ? list(a.notes) : ""}</details>` : ""}
+        <h2>Ask something else</h2>${others}${off}`;
+    }
+
     function draw(keep) {
       const f = byKey[state.finding];
-      panel.innerHTML = f ? detail(f) : state.view === "home" ? home() : state.view === "products" ? products() : state.view === "decisions" ? decisions() : findings(state.view);
+      panel.innerHTML = f ? detail(f) : state.view === "home" ? home() : state.view === "products" ? products() : state.view === "decisions" ? decisions() : state.view === "ask" ? ask() : findings(state.view);
       if (!keep) panel.scrollTop = 0;
       fillLab();
       nav.innerHTML = VIEWS.map(([id, n]) => `<button data-view="${id}"${id === state.view ? ' aria-current="page"' : ""}>${n}${id === "decisions" ? ` <small>${done()}/${D.findings.length}</small>` : HEAD[id] ? ` <small>${group(id).length}</small>` : ""}</button>`).join("");
@@ -229,15 +245,24 @@ window.Aurelia = (() => {
     }
     // Tells the picture what to show: which layout, and which products to light up.
     function tell() {
+      if (state.view === "ask") return tellAsk();
       const f = byKey[state.finding], view = state.view === "opportunities" && !f, about = productOf(f);
       const one = state.product || about || (view && state.tested ? state.lab.name : null);
       const light = one ? [one] : view ? chances() : [];
       onChange({ ...state, found: state.view === "decisions" ? D.findings : group(state.view), decided: Object.fromEntries(D.findings.map(x => [x.key, decided[x.key]?.what || ""])), layout: about ? "products" : f ? "finding" : view ? "products" : state.view, lit: light, order: shown(light) });
     }
-    const go = change => { Object.assign(state, { finding: null, product: null, tested: false }, change); draw(); };
+    // For a question, the picture shows what the answer is about: its days, its product or its finding.
+    function tellAsk() {
+      const a = D.ask[state.asked], show = a ? a.show : {}, f = byKey[show.finding], base = { ...state, decided: {}, lit: [], order: [], found: [], questions: D.ask };
+      if (f) { const g = groupOf(f), about = productOf(f), lit = about ? [about] : []; return onChange({ ...base, view: g, finding: f.key, found: group(g), layout: about ? "products" : "finding", lit, order: shown(lit) }); }
+      if (show.product) { const kept = state.sort; state.sort = priced() ? "gross" : "units"; const lit = [show.product], order = shown(lit); base.sort = state.sort; state.sort = kept; return onChange({ ...base, view: "products", layout: "products", lit, order }); }
+      onChange({ ...base, layout: show.from ? "months" : "ask", about: show });
+    }
+    const go = change => { Object.assign(state, { finding: null, product: null, asked: null, tested: false }, change); draw(); };
     // For the picture: opens a finding, or chooses one product. The list of best products stays where it was scrolled to.
     const open = id => go({ finding: id, view: groupOf(byKey[id]) });
-    function pick(name) { state.product = state.product === name ? null : name; draw(true); [...panel.querySelectorAll("[data-product]")].find(b => b.dataset.product === state.product)?.scrollIntoView({ block: "nearest" }); }
+    function pick(name) { if (state.view === "ask") return go({ view: "products", product: name }); state.product = state.product === name ? null : name; draw(true); [...panel.querySelectorAll("[data-product]")].find(b => b.dataset.product === state.product)?.scrollIntoView({ block: "nearest" }); }
+    function question(i) { go({ view: "ask", asked: +i }); panel.focus({ preventScroll: true }); }
     // Changes to another business and starts again at Money.
     function change(id) { use(id); ready(); go({ view: "home" }); }
 
@@ -246,6 +271,8 @@ window.Aurelia = (() => {
       const b = e.target.closest("button"); if (!b) return;
       const s = b.dataset;
       if (s.finding) open(s.finding);
+      else if (s.ask) question(s.ask);
+      else if (s.see) go({ view: "products", product: s.see });
       else if ("back" in s) go({});
       else if (s.sort) { state.sort = s.sort; draw(true); }
       else if (s.product) pick(s.product);
@@ -258,7 +285,7 @@ window.Aurelia = (() => {
       fillLab();
     });
     draw();
-    return { go, open, pick, state, change, redraw: () => draw(true) };
+    return { go, open, pick, question, state, change, redraw: () => draw(true) };
   }
   return { get D() { return D; }, get byKey() { return byKey; }, get ids() { return Object.keys(ALL); }, of: id => ALL[id], add: (id, data) => { ALL[id] = data; }, use, parts, complete, priced, period, month, recent, marked, isDay, short, kind, groupOf, productOf, aed, esc, start, weekday };
 })();

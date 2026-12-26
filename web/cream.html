@@ -207,10 +207,10 @@ function arrange(st) {
     const hot = days.map(d => (d + 6) % 7);
     groups = names.map((m, i) => ({ name: m, value: aed(v[i]), n: n[i], on: hot.includes(i), tip: `${m}: ${aed(v[i])} of sales in the whole period`, colour: () => hot.includes(i) ? DARK : PALE }));
     piles(groups); key.textContent = `All sales by weekday, ${Aurelia.period()}. ${one}.`;
-  } else if (st.view === "problems" || f && !own || st.view === "inefficiencies" && !Aurelia.complete()) {
-    const months = D.months.slice(-24), n = share(months.map(m => m.net), N), tight = small() && months.length > 12, late = i => Aurelia.recent(months[i].ym);
-    groups = months.map((m, i) => ({ name: tight ? m.m[0] : m.m, value: "", n: n[i], on: f && late(i), tip: `${Aurelia.month(m.ym + "-15", true)}: sales ${aed(m.net)}, gross profit ${aed(m.gross)}`, colour: q => f ? (late(i) ? DARK : PALE) : q < (m.gross || 0) / m.net ? DARK : MIDDLE }));
-    piles(groups); key.textContent = f ? "Sales by month. The dark coins are the latest months, the ones this finding is about." : `Sales by month${D.months.length > 24 ? ", the last 24" : ""}. ${one}.${Aurelia.priced() ? " Dark coins are gross profit. Light coins paid for what was sold." : ""}`;
+  } else if (st.layout === "months" || st.view === "problems" || f && !own || st.view === "inefficiencies" && !Aurelia.complete()) {
+    const months = D.months.slice(-24), n = share(months.map(m => m.net), N), tight = small() && months.length > 12, asked = st.layout === "months", some = f || asked, late = i => asked ? months[i].ym >= st.about.from && months[i].ym <= st.about.to : Aurelia.recent(months[i].ym);
+    groups = months.map((m, i) => ({ name: tight ? m.m[0] : m.m, value: "", n: n[i], on: some && late(i), tip: `${Aurelia.month(m.ym + "-15", true)}: sales ${aed(m.net)}, gross profit ${aed(m.gross)}`, colour: q => some ? (late(i) ? DARK : PALE) : q < (m.gross || 0) / m.net ? DARK : MIDDLE }));
+    piles(groups); key.textContent = asked ? "Sales by month. The dark coins are the months you asked about." : f ? "Sales by month. The dark coins are the latest months, the ones this finding is about." : `Sales by month${D.months.length > 24 ? ", the last 24" : ""}. ${one}.${Aurelia.priced() ? " Dark coins are gross profit. Light coins paid for what was sold." : ""}`;
   } else {
     const lit = f ? [own] : st.view === "inefficiencies" ? D.findings.filter(x => Aurelia.groupOf(x) === "inefficiencies").map(x => PART[Aurelia.kind(x)]) : [];
     groups = MONEY.map(m => ({ name: m.name, value: aed(m.v), n: m.n, on: lit.includes(m.c), tip: `${m.name}: ${aed(m.v)}`, colour: () => !lit.length || lit.includes(m.c) ? COLOUR[m.c] : FAINT }));

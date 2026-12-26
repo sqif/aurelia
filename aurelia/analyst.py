@@ -142,17 +142,19 @@ def load_business(sales, costs, others, vat_percent=calculate.DEFAULT_VAT_PERCEN
 
 
 class Business:
-    def __init__(self, sales, costs, others, vat_percent):
+    def __init__(self, sales, costs, others, vat_percent, names=None, running=None, results=None, warnings=None, none=()):
+        """The last five are for report.py, which has worked them out already. none: files the business does not need."""
         self.costs = costs.clean if costs else None
         self.others = {kind: r if r and r.can_continue else None for kind, r in others.items()}
         self.lines = calculate.line_figures(sales.clean, self.costs, vat_percent)
-        self.running = calculate.RunningCosts(self.lines, self._file("expenses"), self._file("inventory"),
+        self.running = running or calculate.RunningCosts(self.lines, self._file("expenses"), self._file("inventory"),
                                               self._file("staff_shifts"))
         self.first, self.last = self.running.days[0], self.running.days[-1]
-        self.warnings = [i.message for i in checks.all_issues(sales, costs, others) if i.level == "Warning"]
-        self._results = None
+        self.warnings = warnings if warnings is not None else [
+            i.message for i in checks.all_issues(sales, costs, others) if i.level == "Warning"]
+        self._results, self.none = results, none
 
-        given = overview.product_names(self.lines, self.costs) if self.costs is not None else {
+        given = names or overview.product_names(self.lines, self.costs) if self.costs is not None else {
             product: product for product in sorted(self.lines["product_id"].unique())}
         self.labels = _safe_names(given, "Product")
         swaps = {given[product]: label for product, label in self.labels.items()}
@@ -214,14 +216,17 @@ def _safe_names(names, word):
 
 # ---- Asking a question ----
 
-def ask(question, business, ai):
-    """Answer one question. It only reads: nothing in the business's data can be changed from here."""
+def ask(question, business, ai, free=False):
+    """Answer one question. It only reads: nothing in the business's data can be changed from here.
+
+    free: our own code plays the AI's part, so the limits that keep the cost down do not apply.
+    """
     try:
         if business is None:
             raise CannotAnswer("There is no sales data yet. File needed: sales.csv.")
         if ai is None:
             raise CannotAnswer("The AI analyst is switched off. Every other screen works without it.")
-        _check_question(question, business)
+        _check_question(question, business, free)
         picked = _reply(ai(CHOOSE_RULES, _what_to_choose_from(question, business), CHOOSE_SCHEMA),
                         "calculations", list)
         if not picked:
@@ -233,20 +238,20 @@ def ask(question, business, ai):
         if not question_rules.dates_fit(_without_products(question, business), picked, business.first, business.last):
             raise CannotAnswer("The AI picked dates that are not the ones in your question, so nothing is shown. "
                                "Please ask again and name the first and the last month.")
-        return _write(question, business, ai, parts)
+        return _write(question, business, ai, parts, free)
     except CannotAnswer as reason:
         return Answer("refused", str(reason))
     except AIError as error:
         return Answer("failed", f"The AI could not answer. {error} Every other screen still works.")
 
 
-def _write(question, business, ai, parts):
+def _write(question, business, ai, parts, free=False):
     facts = tuple(f for p in parts for f in p.facts)
     extra = {"facts": facts, "evidence": tuple(p.used for p in parts if p.used),
              "notes": tuple(dict.fromkeys(n for p in parts for n in p.notes))}
     if not facts:  # only "missing_data" was asked, and code answers that alone
         return Answer("answered", " ".join(p.said for p in parts), **extra)
-    if len(facts) > MAX_FACTS:
+    if len(facts) > MAX_FACTS and not free:
         raise CannotAnswer("That needs too many figures at once. Please ask a smaller question, "
                            "for example about fewer products or months.")
 
@@ -281,14 +286,14 @@ def _what_to_choose_from(question, business):
             "products": list(business.labels.values())}
 
 
-def _check_question(question, business):
+def _check_question(question, business, free=False):
     """What can be refused before anything is sent."""
     if not isinstance(question, str) or not question.strip():
         raise CannotAnswer("Please type a question.")
     if len(question) > LONGEST_QUESTION:
         raise CannotAnswer(f"Please ask in fewer than {LONGEST_QUESTION} characters.")
 
-    if len(business.labels) > MOST_PRODUCTS:
+    if len(business.labels) > MOST_PRODUCTS and not free:
         raise CannotAnswer(f"sales.csv has {len(business.labels)} products. The AI analyst can only handle "
                            f"up to {MOST_PRODUCTS}, because all their names are sent with each question.")
 
@@ -584,7 +589,7 @@ def _findings(business, number):
                    "missing_stock": business.swaps}.get(kind, {}).get(item, "")
         title = business.safe(f.title)
         part.facts += [Fact(subject, "", f"{title}. {business.safe(f.saw)}"),
-                       Fact(subject, "", f"{title}: about AED {f.money.aed_per_month:,.0f} a month in {f.money.kind}. "
+                       Fact(subject, "", f"{title}: about {overview.unit()} {f.money.aed_per_month:,.0f} a month in {f.money.kind}. "
                                          f"How sure: {f.sure}.")]
         part.reasons.append(f"{title}: " + " ".join(business.safe(r) for r in (*f.reasons, *f.others)))
         part.suggestions.append(f"{business.safe(f.action)} (From the finding \"{title}\". "
@@ -594,9 +599,9 @@ def _findings(business, number):
 
 def _missing_data(business):
     absent = [name for kind, name in checks.FILE_NAMES.items()
-              if kind != "sales" and (business.costs is None if kind == "item_costs" else business.table(kind) is None)]
+              if kind != "sales" and kind not in business.none and (business.costs is None if kind == "item_costs" else business.table(kind) is None)]
     said = ["Files that are missing or cannot be used: " + ", ".join(absent) + "." if absent
-            else "All six files are here."]
+            else "All six files are here." if not business.none else "No other file is missing."]
     said += ["Incomplete data:", *business.warnings] if business.warnings else ["No incomplete data was found in them."]
     return _Part(said=" ".join(said))
 
@@ -609,7 +614,7 @@ def _shown(measure, value):
 
 
 def _shown_change(kind, value):
-    text = f"AED {value:+,.2f}" if kind == "AED" else f"{value:+.1f}%" if kind == "%" else f"{value:+,.0f}"
+    text = f"{overview.unit()} {value:+,.2f}" if kind == "AED" else f"{value:+.1f}%" if kind == "%" else f"{value:+,.0f}"
     return "no change" if not re.search("[1-9]", text) else text
 
 

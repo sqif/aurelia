@@ -28,9 +28,11 @@ It is a portfolio project by a future MIS (Management Information Systems) stude
    answer says so.
 5. **Lets you explore the picture.** Each tab has its own shape. Zoom in, point at a day to compare it with a usual one,
    or click a part to open it.
-6. **Shows the evidence** for each one: a chart, a table, the files used, the formula, other explanations and
+6. **Answers ready-made questions**, such as "Did we make a profit in November?" or "Which problem should I look at first?".
+   The picture shows the days, the product or the problem the answer is about.
+7. **Shows the evidence** for each finding: a chart, a table, the files used, the formula, other explanations and
    what to check first.
-7. **Leaves the decision to the owner.** Approve and Reject only write down the choice. Nothing in the business
+8. **Leaves the decision to the owner.** Approve and Reject only write down the choice. Nothing in the business
    is changed.
 
 ![Each tab has its own shape](docs/images/six-tabs.jpg)
@@ -75,12 +77,15 @@ The flower shop is also a weaker test than real data: the same AI wrote the chec
 
 ## The AI analyst (switched off)
 
-"Ask AURELIA" is meant to answer questions in words. It is only in the first version of the app, not in the new
-design yet. **No real AI has been tried.** It is off, and the screen
-shows example answers that **we wrote ourselves**, labelled that way. The rules around it (it refuses when data is
-missing, and blocks numbers our code did not calculate) are built and tested with a stand-in.
+The **Ask** tab has ready-made questions for the examples and for your own files. No AI answers them: **we wrote the
+sentences**, and AURELIA's code fills in the figures. Nothing is sent anywhere. The examples also show AURELIA refusing
+a question about a month with no data, and stopping an answer with a wrong figure we put in on purpose.
 
-![The Ask AURELIA screen with an example written by us](docs/images/ask.png)
+Typing your own question needs a real AI. That is built only in the first version of the app, it is off, and **no real
+AI has been tried**. The rules around it (it refuses when data is missing, and blocks numbers our code did not
+calculate) are tested with a stand-in.
+
+![The Ask tab, with an answer and the days it is about](docs/images/ask-new.jpg)
 
 ## Limits
 

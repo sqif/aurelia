@@ -191,3 +191,16 @@ AURELIA compares many hours of many days. Throw enough coins and one will land h
 
 **4. Why a made-up company and not Microsoft?**
 Invented figures under a real company's name could be taken for real ones.
+
+## Ask AURELIA in the new design (2026-12-27)
+
+**New words:** a **template** is a sentence with gaps, such as "Net sales went from ... to ...". The code fills the gaps with figures.
+
+**1. Is there AI in the Ask tab?**
+No. We wrote the sentences and the code calculates the figures. An AI is only needed to understand a question that you type yourself.
+
+**2. Why refuse a question instead of giving the best guess?**
+An owner may act on the answer. "I do not know, because this file is missing" is safer than a wrong number that looks right.
+
+**3. Why show a wrong answer on purpose?**
+To prove that the check works. An AI can write a wrong figure that sounds sure of itself, so code compares every figure with our own before anything is shown.

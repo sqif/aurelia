@@ -80,14 +80,14 @@ function aboutDay(b) {
   return `${nice(b.d)}\n${aed(b.net)} of sales${by === null ? "" : `\n${by ? `${Math.abs(by)}% ${by < 0 ? "below" : "above"}` : "The same as"} the average ${name}`}`;
 }
 // Every blade is one day. Its length is that day's sales.
-function byDay(test, lead) {
+function byDay(test, lead) { // lead: which months keep a bright name
   blades.forEach(b => {
     const on = test && test(b.d);
     b.ta = angle(b.d); b.tl = Math.min(1, b.net / topDay) * LONG; b.tw = wide; b.ty = on ? .5 : 0; b.tc = !test ? steel(Math.min(1, b.net / topDay)) : on ? WHITE : DIM;
     b.tip = aboutDay(b); b.group = b.go = null;
   });
   const months = D.months.filter(m => m.ym >= days[0][0].slice(0, 7)), every = Math.ceil(months.length / 12);
-  labels = months.map((m, i) => ({ a: angle(m.ym + "-15"), text: months.length > 12 && (!i || m.m === "Jan") ? `${m.m} ${m.ym.slice(0, 4)}` : m.m, dim: lead && !Aurelia.recent(m.ym), low: i % every > 0 }));
+  labels = months.map((m, i) => ({ a: angle(m.ym + "-15"), text: months.length > 12 && (!i || m.m === "Jan") ? `${m.m} ${m.ym.slice(0, 4)}` : m.m, dim: lead && !lead(m.ym), low: i % every > 0 }));
 }
 // The same blades shared between products: more blades mean more gross profit, longer blades mean more is kept of each sale.
 function byProduct(all, chosen, found) {
@@ -105,7 +105,7 @@ function fans(groups, gap) {
   groups.forEach((g, j) => {
     const part = c[j] / n * room;
     labels.push({ a: a + part / 2, text: g.text, dim: g.dim, low: !g.on && c[j] / n < .055 });
-    for (let i = 0; i < c[j]; i++, k++) Object.assign(blades[k], { ta: a + (i + .5) / c[j] * part, tl: Math.max(.05, g.long) * LONG, tw: wide, ty: g.on ? .5 : 0, tc: g.color, tip: g.tip, group: j + 1, go: g.go || null });
+    for (let i = 0; i < c[j]; i++, k++) Object.assign(blades[k], { ta: a + (i + .5) / c[j] * part, tl: Math.max(.05, g.round ? g.long * (.45 + .55 * Math.sin((i + .5) / c[j] * Math.PI)) : g.long) * LONG, tw: wide, ty: g.on ? .5 : 0, tc: g.color, tip: g.tip, group: j + 1, go: g.go || null });
     a += part + gap;
   });
 }
@@ -137,6 +137,10 @@ function byRank(all, chosen, sort) {
 function byDecision(found, decided) {
   fans(found.map(f => { const d = decided[f.key]; return { go: { finding: f.key }, size: 1, long: d ? .78 : .5, text: Aurelia.short(f), on: d === "Approved", dim: !d, color: d === "Approved" ? WHITE : d ? LIGHT : DIM, tip: `${f.title}: ${d ? d.toLowerCase() : "not decided yet"}` }; }), .1);
 }
+// Ask: a flower with one rounded petal for each question.
+function byQuestion(all, asked) {
+  fans(all.map((q, i) => ({ go: { question: i }, size: 1, round: true, long: i === asked ? 1 : .8, text: q.short, on: i === asked, dim: asked !== null && i !== asked, color: i === asked ? WHITE : asked !== null ? DIM : LIGHT, tip: q.q })), .1);
+}
 function show(v, text, money = true) {
   const from = lit, t0 = performance.now(); lit = v; $("#numtext").textContent = text;
   const step = t => { if (lit !== v) return; const q = calm ? 1 : Math.min(1, (t - t0) / 900), e = 1 - (1 - q) ** 3, x = from + (v - from) * e; $("#num").textContent = money ? aed(x) : Math.round(x); if (q < 1) requestAnimationFrame(step); };
@@ -145,7 +149,12 @@ function show(v, text, money = true) {
 function arrange(st) {
   mode = "on"; hot = null; tip.style.opacity = 0; look(1); const f = Aurelia.byKey[st.finding], key = $("#key"); share(st.view === "home" && !f ? "home" : "");
   const petal = x => Aurelia.marked(x).length > 0, leaks = st.view === "inefficiencies" && st.found.length;
-  if (st.view === "products" && st.order.some(p => p[st.sort] > 0)) {
+  if (st.layout === "months") {
+    const { from, to, value, label } = st.about, inside = d => d.slice(0, 7) >= from && d.slice(0, 7) <= to; byDay(inside, inside);
+    key.textContent = `Each blade is one day of sales. The raised ${LOOK.lit} blades are the days you asked about.`; show(value, `${label}, ${Aurelia.month(to + "-15", true)}`);
+  } else if (st.layout === "ask") {
+    byQuestion(st.questions, st.asked); key.textContent = "Each petal is one question. Click one to ask it."; show(st.questions.length, "questions ready to ask", false);
+  } else if (st.view === "products" && st.order.some(p => p[st.sort] > 0)) {
     byRank(st.order, st.lit, st.sort); const p = st.lit.length === 1 && D.products.find(x => x.name === st.lit[0]);
     key.textContent = `From first to last. Longer means it ${{ gross: "earns more", units: "sells more", margin: "keeps more of each sale" }[st.sort]}.${p || st.order.length < 2 ? "" : ` ${LOOK.lit === "gold" ? "Gold" : "White"} is the top of the list.`}`;
     p && p.gross !== null ? show(p.gross, `gross profit from ${p.name}, ${Aurelia.period()}`) : D.total.gross_profit !== null ? show(D.total.gross_profit, `gross profit from all products, ${Aurelia.period()}`) : show(D.total.net_sales, `sales, ${Aurelia.period()}`);
@@ -164,7 +173,7 @@ function arrange(st) {
     const p = st.lit.length === 1 && D.products.find(x => x.name === st.lit[0]);
     p && p.gross !== null ? show(p.gross, `gross profit from ${p.name}, ${Aurelia.period()}`) : show(D.total.gross_profit, `gross profit from all products, ${Aurelia.period()}`);
   } else if (f) {
-    const test = Aurelia.isDay(f); byDay(test, true);
+    const test = Aurelia.isDay(f); byDay(test, Aurelia.recent);
     const count = days.filter(d => test(d[0])).length;
     key.textContent = `The ${count} raised ${LOOK.lit} blades are the days this finding is about.`; show(f.aed, `a month${f.estimate ? ", an estimate" : ""}`);
   } else {
@@ -172,7 +181,7 @@ function arrange(st) {
     st.view !== "home" ? show(D.total.net_sales, `sales${D.vat ? " without VAT" : ""}, ${Aurelia.period()}`) : Aurelia.complete() ? show(D.operating.operating_profit, `left for the owner, ${Aurelia.period()}`) : !Aurelia.priced() ? show(D.total.net_sales, "sales. Profit needs the cost of each product") : show(D.total.gross_profit, "gross profit, before rent, wages and other bills");
   }
   near.firstChild.textContent = `Scroll to zoom. ${blades.some(b => b.go) ? "Click a part to open it." : "Point at a day to read it."}`;
-  if (matchMedia("(hover:none)").matches) key.textContent = key.textContent.replace(" Drag to turn it.", "") + " Pinch to zoom.";
+  if (matchMedia("(hover:none)").matches) key.textContent = key.textContent.replace(" Drag to turn it.", "").replace("Click one", "Tap one") + " Pinch to zoom.";
   marks.innerHTML = labels.map(l => `<span class="${l.dim ? "dim" : ""} ${l.low ? "low" : ""}">${esc(W < 600 ? l.text.split(":")[0] : l.text)}</span>`).join("");
 }
 
@@ -258,7 +267,7 @@ function at(e) {
 function point(e) {
   hot = at(e); stage.style.cursor = hot?.go ? "pointer" : ""; tip.style.opacity = hot ? 1 : 0; if (!hot) return;
   const lit = app && app.state.finding && hot.go?.finding === app.state.finding;
-  tip.textContent = hot.tip + (hot.go && !lit ? hot.go.product ? "\nClick to see only this one" : "\nClick to open it" : "");
+  tip.textContent = hot.tip + (hot.go && !lit ? hot.go.product ? "\nClick to see only this one" : "question" in hot.go ? hot.go.question === app.state.asked ? "" : "\nClick to ask it" : "\nClick to open it" : "");
   tip.style.left = Math.max(8, Math.min(innerWidth - 270, e.clientX + 16)) + "px"; tip.style.top = Math.min(innerHeight - 110, e.clientY + 18) + "px";
 }
 stage.addEventListener("pointerdown", e => {
@@ -285,7 +294,7 @@ const lift = e => { fingers.delete(e.pointerId); if (fingers.size < 2) pinch = n
 stage.addEventListener("pointerup", e => {
   const tapped = drag && !drag.moved && !pinch; lift(e); drag = null; if (!tapped || mode !== "on" || e.button > 0) return;
   const part = at(e); near.classList.add("known");
-  if (part?.go?.finding && part.go.finding !== app.state.finding) app.open(part.go.finding); else if (part?.go?.product) app.pick(part.go.product); else point(e);
+  if (part?.go?.finding && part.go.finding !== app.state.finding) app.open(part.go.finding); else if (part?.go?.product) app.pick(part.go.product); else if (part?.go && "question" in part.go) app.question(part.go.question); else point(e);
 });
 stage.addEventListener("pointercancel", e => { lift(e); drag = null; });
 stage.addEventListener("pointerleave", e => { over = false; if (e.pointerType === "mouse") { hot = null; tip.style.opacity = 0; } });

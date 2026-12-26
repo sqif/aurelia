@@ -23,6 +23,8 @@ import re
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
+from aurelia import overview
+
 LONGEST_ANSWER = 1200  # characters
 
 
@@ -107,6 +109,8 @@ def problems(answer, facts, periods, names):
     if not answer.strip():
         return ["the answer is empty"]
     found = ["the answer is too long"] if len(answer) > LONGEST_ANSWER else []
+    if overview.unit() != "AED" and re.search(r"\b(?:AED|dirhams?)\b", answer, re.IGNORECASE):
+        found.append("a currency that is not the business's own")
     supplied = _Supplied(facts, periods, _Marks(names))
     quoting = set()  # the sentences of the finding that is being quoted
     for sentence in _sentences(supplied.marks.hide(_plain(answer))):
@@ -220,6 +224,7 @@ class _Marks:
 
 
 def _plain(text):
+    text = re.sub(rf"\b{re.escape(overview.unit())}\b", "AED", text)  # the rules below call every currency AED
     text = text.replace("\u2212", "-").replace("\u2019", "'")
     return re.sub(r"[ \t\u00a0\u202f]+", " ", re.sub("[\u2010-\u2015]", " - ", text))
 

@@ -1,21 +1,21 @@
 # Demo script (5 minutes)
 
-**Before you start:** run `.venv\Scripts\python -m streamlit run app.py --server.address localhost`, open
-http://localhost:8501 and click every screen once. The first load can take a minute. Choose **Fake café sample**.
+**Before you start:** double-click `Start AURELIA.bat`, choose **Technology company**, and click every tab once.
+All figures below are from the invented company Halvora.
 
 | Time | Click | Say |
 |---|---|---|
-| 0:00 | **Your data** | "AURELIA looks at a small business's files and shows where money may be leaking. This café is fake. It was made up, with problems hidden inside, so the app could be tested." |
-| 0:30 | Point at the table, then open **inventory.csv** | "It checks for missing data first. Here it says 68 stock rows do not add up. It never fills a gap by guessing." |
-| 1:00 | **Overview** | "Net sales are AED 1.66 million, and gross profit is 1.04 million. That sounds great. After rent, wages and waste, only about AED 69,000 is left." |
-| 1:45 | **Findings**, the box that says "Start here" | "These are ranked by money and by how sure the app is. Number 1: customers spend less per visit, about AED 10,600 a month, medium certainty." |
-| 2:15 | Open **Evidence, reasons and what to check** on number 1 | "Here are the chart, the files and the formula. It says 'possible reasons, not proven', because the data shows what happened together, not why." |
-| 3:00 | Type a short note, click **Approve**, open **Decisions** | "The owner decides. Approve only saves my decision. It changes nothing in the business." |
-| 3:30 | **Ask AURELIA**, then the question about December | "There is no December data, so it refuses instead of guessing." |
-| 4:00 | The question "How good was June 2026?" | "Here we put in a wrong number on purpose. The code catches it and blocks the answer. We wrote these examples; no AI did." |
-| 4:30 | Stay there | "I tested it honestly. It found 5 of 11 hidden problems at first. I saved that score before I improved anything." |
+| 0:00 | **Start engine** | "AURELIA looks at a business's files and shows where the money goes. This company is invented. I had problems hidden in its files, so the app could be tested." |
+| 0:30 | **Money** | "Sales were 20.2 million dollars. Out of every 100 dollars, the business keeps about 17. The ring shows the rest: each coin is one of those 100 dollars." |
+| 1:00 | **Problems**, then the gold Thursday petal | "Each petal is a day of the week. Thursdays are weak, by about 60,600 dollars a month. That is an estimate." |
+| 1:45 | Scroll down to **Possible reasons, not proven** | "It shows the figures, the formula and other explanations. The data shows what happened together, not why." |
+| 2:30 | **Approve**, then the **Next** button | "The owner decides. Approve only saves my decision. It changes nothing in the business." |
+| 3:00 | **Ask**, then "Did we make a profit in November 2026?" | "Yes: about 327,000 dollars after all bills. The gold blades are the days it is talking about." |
+| 3:30 | The question about December | "There is no December data, so it refuses instead of guessing." |
+| 4:00 | "How good was November 2026?" | "Here we put in a wrong number on purpose. The code catches it and stops the answer. We wrote these sentences; no AI did." |
+| 4:30 | Stay there | "I tested it honestly on a fake café. It found 5 of 11 hidden problems at first. I saved that score before I improved anything." |
 
-Clicking Approve on your laptop adds a line to `decisions.csv`. To start clean, delete that file after practising.
+Decisions are saved in the browser. To start clean, open **My decisions** and click **Clear my decisions**.
 
 ## Hard questions, honest answers
 
@@ -46,7 +46,7 @@ not that the advice is right."
 
 ## Newcomer test (you must run this one)
 
-Find someone who has never seen AURELIA. Open **Findings** on the fake café, say only "this is a tool for a café owner",
+Find someone who has never seen AURELIA. Open **Problems** on the café example, say only "this is a tool for a café owner",
 and do not help. Then ask:
 
 1. "What is the biggest problem here, about how much money is it, and how sure is the app?"
@@ -56,7 +56,7 @@ and do not help. Then ask:
 **It is a pass if, within 3 minutes and without help, they say all of these:**
 
 1. Customers spend less per visit, about AED 10,600 a month, medium.
-2. Any point listed under "What to check first" or "Other explanations".
+2. Any point listed under "Check this first" or "Other explanations".
 3. "Not for sure" or "it is an estimate". A plain "yes" is a fail, even if the rest is right.
 
 Write down their exact words and where they got stuck. Try two or three people if you can.

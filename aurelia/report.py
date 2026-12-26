@@ -5,7 +5,7 @@ import re
 
 import pandas as pd
 
-from aurelia import calculate, checks, extras, findings, match, overview, sample
+from aurelia import analyst, calculate, checks, extras, findings, match, overview, questions, sample
 
 FILE_WORDS = {"sales.csv": "sales file", "item_costs.csv": "item costs file", "expenses.csv": "expenses file",
               "inventory.csv": "stock counts file", "customers.csv": "customers file", "staff_shifts.csv": "staff shifts file"}
@@ -15,7 +15,7 @@ def plain(text):
     """'sales.csv: 3 rows' becomes 'Sales file: 3 rows', because an owner's file can have any name."""
     for name, words in FILE_WORDS.items():
         text = re.sub(rf"^{re.escape(name)}", words.capitalize(), text)
-        text = text.replace(f"in {name}", f"in the {words}").replace(name, f"the {words}")
+        text = text.replace(f"in {name}", f"in the {words}").replace(f" a {name}", f" a {words}").replace(name, f"the {words}")
     return text.replace("customer_id column", "customer column")
 
 
@@ -57,6 +57,15 @@ def _finding(f):
         "chart": {"axis": chart.axis, "bars": [[str(l), _r(v), l in chart.marked] for l, v in zip(chart.labels, chart.values)]},
         "table": {"cols": [table.index.name] * named + [str(c) for c in table.columns],
                   "rows": [[str(i)] * named + [str(c) for c in row] for i, row in zip(table.index, table.values)]}}
+
+
+def _in_plain_words(asked):
+    """No file names in the answers, and a capital letter after each full stop."""
+    for one in asked:
+        one["text"] = re.sub(r"(?<=[.:] )the (?=\w+ (?:\w+ )?file\b)", "The ", plain(one["text"]))
+        one["notes"], one["points"] = [plain(n) for n in one["notes"]], [plain(p) for p in one["points"]]
+        one["sources"] = [[when, [[FILE_WORDS.get(name, name), rows] for name, rows in used]] for when, used in one["sources"]]
+    return asked
 
 
 def _without_vat_words(part):
@@ -121,9 +130,13 @@ def _build(files, name, kind, currency, vat, told, limits):
         issues += [i for i in files.costs.issues if i.level != "Note"]
     aside = {"Sales": sales, "Item costs": files.costs, **{match.KINDS[k]["label"]: r for k, r in others.items()}}
     seen = lambda *levels: list(dict.fromkeys(plain(i.message) for i in issues if i.level in levels))  # noqa: E731
+    fake = bool(files.receipts_known and sample.fake_label(sales.clean))
+    unneeded = [kind_ for kind_, cost in (("staff_shifts", "wages"), ("inventory", "waste")) if cost in files.none]
+    business = analyst.Business(sales, costs, others, vat, names, running, results, seen("Stop", "Warning"), unneeded)
+    asked = _in_plain_words(questions.build(business, view, whole, findings.ranked(results), names, overview.money, fake))
     return {
         "kind": kind, "name": name, "currency": currency, "vat": vat,
-        "fake": bool(files.receipts_known and sample.fake_label(sales.clean)),
+        "fake": fake,
         "rules": {"margin": rules.margin_pct, "waste": rules.waste_pct, "staff": rules.staff, "smallest": rules.smallest},
         "from": f"{first:%Y-%m-%d}", "to": f"{last:%Y-%m-%d}",
         "recent": {"from": f"{start:%Y-%m-%d}", "to": f"{end:%Y-%m-%d}", "days": (end - start).days + 1, "label": label},
@@ -141,6 +154,7 @@ def _build(files, name, kind, currency, vat, told, limits):
                             for i, a in view.products.iterrows()), key=lambda p: (-(p["gross"] or 0), -p["net"])),
         "checks": [{"n": c.number, "name": c.name, "status": plain(c.status), "notes": [plain(n) for n in c.notes]} for c in results],
         "findings": problems,
+        "ask": asked if vat else _without_vat_words(asked),
         "told": {"events": told.get("events", []), "note": told.get("note", ""), "goal": extras.goal(lines, told.get("goal")),
                  "links": extras.links(lines, told.get("daily", ()), told.get("day_first"))},
     }
