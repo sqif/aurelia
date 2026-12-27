@@ -26,7 +26,7 @@ body.off #zoom{opacity:0;visibility:hidden}#stage{touch-action:none!important}#t
 .answer.refused,.answer.blocked{background:var(--o-warn)}
 #panel h1.asked{font-size:23px}
 /* The "load your own files" screen. Each look sets the --o- colours and corners. */
-#own{width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;background:var(--o-page);color:var(--o-ink);overflow-y:auto;font:inherit}
+#own{width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;background:var(--o-page);color:var(--o-ink);overflow-y:auto;font:inherit;scroll-padding-bottom:110px} /* the bar at the bottom must not cover what is chosen */
 .o-page{position:relative;max-width:800px;margin:0 auto;padding:40px 28px 0;min-height:100%;display:flex;flex-direction:column}
 #own h1{font-family:var(--o-title);font-size:clamp(28px,4vw,44px);line-height:1.12;margin:0 110px 12px 0;text-align:left}
 #own h2{font-family:var(--o-title);font-size:20px;margin:36px 0 12px}
@@ -77,4 +77,4 @@ header{flex-wrap:nowrap!important}#pick{flex:0 1 auto;min-width:0}
 .small a{display:inline-block;padding:10px 0;color:inherit;font-weight:600;text-underline-offset:4px}
 .note{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:700px){.o-file,.o-add{padding:14px}.o-file .o-do,.o-add .o-do{grid-column:2/-1;justify-content:flex-start;margin-top:6px}.o-event{grid-template-columns:1fr 1fr}.o-event label:first-child{grid-column:1/-1}.o-extra>div{padding-left:0}.o-pairs>div{grid-template-columns:minmax(0,1fr) 116px}}
-@media(max-width:600px){.o-page{padding:22px 16px 0}#own .o-close{top:18px;right:16px}.o-drop{min-height:220px}.o-foot{flex-direction:column;align-items:stretch;gap:10px;padding:12px 0 16px}}
+@media(max-width:600px){#own{scroll-padding-bottom:170px}.o-page{padding:22px 16px 0}#own .o-close{top:18px;right:16px}.o-drop{min-height:220px}.o-foot{flex-direction:column;align-items:stretch;gap:10px;padding:12px 0 16px}}

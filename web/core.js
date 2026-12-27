@@ -59,16 +59,18 @@ window.Aurelia = (() => {
   const SORTS = { gross: ["Earns the most", p => p.gross ?? -1], units: ["Sells the most", p => p.units], margin: ["Keeps the most of each sale", p => p.margin ?? -1] };
 
   function start({ panel, nav, key, onChange }) {
-    const state = { view: "home", finding: null, product: null, asked: null, top: "results", part: "evidence", sort: "gross", lab: {} };
+    const state = { view: "home", finding: null, product: null, asked: null, top: "results", part: "evidence", sort: "gross", lab: {}, from: null };
     let decided = {};
-    const place = () => D.id === "cafe" ? key : `${key}-${D.id}${D.id === "own" ? "-" + D.name : ""}`;
+    // The decisions belong to the business, not to the look. They used to be kept apart for each look, so those are read too.
+    const place = () => `aurelia-decisions-${D.id}${D.id === "own" ? "-" + D.name : ""}`;
+    const before = () => [key, "aurelia-mixed", "aurelia-cream", "aurelia-blue"].map(k => D.id === "cafe" ? k : `${k}-${D.id}${D.id === "own" ? "-" + D.name : ""}`);
     const nice = v => [.06, .12, .3, .6, 1.2, 3, 6, 12, 24, 36, 60, 120, 240, 600, 1200, 3000, 6000, 12000, 60000, 240000].reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a);
     const testable = () => D.products.filter(p => p.rcost !== null && p.runits > 0 && p.rnet > 0);
     function setLab(name) { if (!name) { state.lab = {}; return; } const p = D.products.find(x => x.name === name), max = nice(p.rnet / p.runits * .3); state.lab = { name, max, up: max / 3, lost: 5 }; }
     const chances = () => [...new Set(group("opportunities").map(productOf).filter(Boolean))];
     function ready() {
       decided = {};
-      try { decided = JSON.parse(localStorage.getItem(place())) || {}; } catch { /* starts empty */ }
+      try { decided = JSON.parse([place(), ...before()].map(k => localStorage.getItem(k)).find(Boolean)) || {}; } catch { /* starts empty */ }
       const can = testable(); setLab((can.find(p => chances().includes(p.name)) || can[0])?.name);
     }
     ready();
@@ -162,7 +164,7 @@ window.Aurelia = (() => {
             <p class="small" role="status">${d ? `${d.what}. You can still change your mind.` : "This only saves your decision. It changes nothing in the business."}</p>${d && after(f) ? `<button data-finding="${esc(after(f).key)}">Next: ${esc(after(f).title)}</button>` : ""}</div>`,
       };
       // The title and the amount stay in sight. The tabs at the top change what is below them.
-      return `${strip(PARTS, "part", state.part)}<button class="back" data-back>Back to the list</button>
+      return `${strip(PARTS, "part", state.part)}<button class="back" data-back>${!state.from ? "Back to the list" : state.from.view === "ask" ? "Back to the question" : "Back to my decisions"}</button>
         <h1>${esc(f.title)}</h1>
         <p class="big">${money(f)}<small> a month, ${esc(f.kind)}${f.estimate ? ", an estimate" : ""}. ${f.sure[0].toUpperCase() + f.sure.slice(1)} certainty.</small></p>
         ${about[state.part]()}${state.part === "action" ? "" : `<p><button class="main" data-part="action">What to do about it</button></p>`}`;
@@ -242,7 +244,9 @@ window.Aurelia = (() => {
         <h2>Ask something else</h2>${others}${off}`;
     }
 
-    function draw(keep) {
+    // still: only the words change, so the picture stays as close as the owner zoomed in.
+    function draw(keep, still) {
+      const held = document.activeElement, holder = panel.contains(held) ? panel : nav.contains(held) ? nav : null, mark = holder && [...held.attributes].find(a => a.name.startsWith("data-"));
       const f = byKey[state.finding];
       panel.innerHTML = (hasTops() ? strip(TOPS, "top", state.top) : "") + (f ? detail(f) : hasTops() && state.top === "checked" ? checked() : hasTops() && state.top === "files" ? files() : state.view === "home" ? home() : state.view === "products" ? products() : state.view === "decisions" ? decisions() : state.view === "ask" ? ask() : findings(state.view));
       if (!keep) panel.scrollTop = 0;
@@ -250,7 +254,9 @@ window.Aurelia = (() => {
       nav.innerHTML = VIEWS.map(([id, n]) => `<button data-view="${id}"${id === state.view ? ' aria-current="page"' : ""}>${n}${id === "decisions" ? ` <small>${done()}/${D.findings.length}</small>` : HEAD[id] ? ` <small>${group(id).length}</small>` : ""}</button>`).join("");
       const at = nav.querySelector("[aria-current]");
       nav.scrollLeft = at.offsetLeft - (nav.clientWidth - at.offsetWidth) / 2;
-      tell();
+      // Drawing again removes the button that was pressed. Its place is kept for people who use the keyboard.
+      if (holder) ((mark && [...holder.querySelectorAll(`[${mark.name}]`)].find(e => e.getAttribute(mark.name) === mark.value)) || panel).focus({ preventScroll: true });
+      if (!still) tell();
     }
     // The picture has room for 16 products. With more, it shows the first 11, and adds up the rest as one.
     function shown(lit) {
@@ -275,9 +281,9 @@ window.Aurelia = (() => {
       if (show.product) { const kept = state.sort; state.sort = priced() ? "gross" : "units"; const lit = [show.product], order = shown(lit); base.sort = state.sort; state.sort = kept; return onChange({ ...base, view: "products", layout: "products", lit, order }); }
       onChange({ ...base, layout: show.from ? "months" : "ask", about: show });
     }
-    const go = change => { Object.assign(state, { finding: null, product: null, asked: null, top: "results", part: "evidence", tested: false }, change); draw(); };
+    const go = change => { Object.assign(state, { finding: null, product: null, asked: null, top: "results", part: "evidence", tested: false, from: null }, change); draw(); };
     // For the picture: opens a finding, or chooses one product. The list of best products stays where it was scrolled to.
-    const open = id => go({ finding: id, view: groupOf(byKey[id]) });
+    const open = id => go({ finding: id, view: groupOf(byKey[id]), from: byKey[state.finding] ? state.from : ["decisions", "ask"].includes(state.view) ? { view: state.view, asked: state.asked } : null });
     function pick(name) { if (state.view === "ask") return go({ view: "products", product: name }); state.product = state.product === name ? null : name; draw(true); [...panel.querySelectorAll("[data-product]")].find(b => b.dataset.product === state.product)?.scrollIntoView({ block: "nearest" }); }
     function question(i) { go({ view: "ask", asked: +i }); panel.focus({ preventScroll: true }); }
     // Changes to another business and starts again at Money.
@@ -290,12 +296,12 @@ window.Aurelia = (() => {
       if (s.finding) open(s.finding);
       else if (s.ask) question(s.ask);
       else if (s.see) go({ view: "products", product: s.see });
-      else if (s.top || s.part) { if (s.top) state.top = s.top; else state.part = s.part; draw(); panel.querySelector(".tops [aria-pressed=true]").focus({ preventScroll: true }); }
-      else if ("back" in s) go({});
+      else if (s.top || s.part) { if (s.top) state.top = s.top; else state.part = s.part; draw(false, true); panel.querySelector(".tops [aria-pressed=true]").focus({ preventScroll: true }); }
+      else if ("back" in s) go(state.from || {});
       else if (s.sort) { state.sort = s.sort; draw(true); }
       else if (s.product) pick(s.product);
       else if ("clear" in s) { decided = {}; save(); draw(); }
-      else if (s.decide) { decided[state.finding] = { what: s.decide }; save(); draw(true); panel.querySelector(`[data-decide="${s.decide}"]`).focus(); }
+      else if (s.decide) { decided[state.finding] = { what: s.decide }; save(); draw(true, true); panel.querySelector(`[data-decide="${s.decide}"]`).focus(); }
     });
     panel.addEventListener("input", e => {
       const l = state.lab, v = e.target.value;

@@ -165,3 +165,25 @@ def test_the_technology_company_is_labelled_fake_and_shows_different_problems():
     assert made["fake"] and made["operating"]["operating_profit"] == 3483166.48  # worked out again without the app's code
     assert {f["key"].split(":")[0] for f in made["findings"]} >= {"low_margin", "rising_cost", "weak_day", "dear_day", "overstaffed", "waste", "fewer_regulars"}
     assert "VAT" not in str(made["findings"])
+
+
+# ---- Messages an owner can act on ----
+
+HEADS = "Date,Order,Product,Qty,Price\n"
+
+
+def _look(text):
+    return server.look({"files": [{"name": "sales.csv", "data": base64.b64encode(text.encode()).decode()}]})["files"][0]
+
+
+def test_a_row_with_too_many_cells_is_named_in_plain_words():
+    error = _look(HEADS + "2026-03-01,1,Soap,2,10\n2026-03-02,2,Soap,2,10,extra,cells\n")["error"]
+    assert "line 3" in error and "Open the file" in error and "tokenizing" not in error
+
+
+def test_when_every_row_is_set_aside_the_reason_is_told():
+    text = HEADS + "".join(f"2099-03-{d:02d},{d},Soap,2,10\n" for d in range(13, 29))
+    f = _look(text)
+    reply = server.analyse({"files": [{"name": "sales.csv", "data": base64.b64encode(text.encode()).decode(), "kind": "sales",
+                                       "match": f["match"]["sales"]}], "about": {"currency": "AED", "vat": 0}})
+    assert "no usable rows are left" in reply["stop"] and "in the future" in reply["stop"]

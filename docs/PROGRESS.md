@@ -24,6 +24,17 @@
 | 11 Any business | New design (no Streamlit) and "Use my own files" for any kind of business. 653 tests pass | 2026-12-26 |
 | 12 Easy files and a tech demo | Simple file screen, Excel files, optional extra information, a Home button, an invented technology company as the main demo, and a third look. 670 tests pass | 2026-12-26 |
 | 13 Ask AURELIA in the new design | An Ask tab with ready-made questions for the examples and for own files, answered by code. The paid AI stays off. 679 tests pass | 2026-12-27 |
+| 14 Click everything | Every button pressed from every screen, plus random clicking, by a program using a real browser. Bugs found and fixed. 681 tests pass | 2026-12-27 |
+
+## Click everything (step 14)
+Bugs found and fixed:
+- A typed bill with no name, the same bill typed twice, or a special day with no date was left out without a word. AURELIA now asks first.
+- Decisions were kept apart for each look. They now belong to the business, and older ones are still read.
+- "Back" always went to the list. It now goes back to where you came from: the list, your decisions or the question.
+- Changing a tab in the panel, or approving, zoomed the picture out. It now stays as it was.
+- Pressing a button with the keyboard lost your place. It is now kept, also on the files screen, where the bar at the bottom could cover what was chosen.
+- Closing the file window, then dropping a file, could label the file wrongly.
+- Two messages about broken files were unclear. They now say what is wrong and what to do.
 
 ## Ask AURELIA in the new design (step 13)
 - My decision: bring it into the new design, with the paid AI off.

@@ -1,6 +1,7 @@
 """Reads CSV files and matches their column names to the ones AURELIA expects."""
 
 import io
+import re
 
 import pandas as pd
 
@@ -45,7 +46,10 @@ def read_csv(data):
         table = pd.read_csv(io.StringIO(text), dtype=str, keep_default_na=False,
                             skip_blank_lines=False)
     except (pd.errors.ParserError, pd.errors.EmptyDataError) as error:
-        raise LoadError(f"The file could not be read as a table: {error}") from error
+        long = re.search(r"in line (\d+), saw", str(error))
+        where = f"A row near line {int(long[1]):,} has" if long else "Some rows may have"
+        raise LoadError(f"The file could not be read as a table. {where} more cells than the row with the column names. "
+                        "Open the file, remove the extra cells, save it and try again.") from error
     # pandas does this quietly when rows have more cells than the header
     if not isinstance(table.index, pd.RangeIndex):
         raise LoadError("Some rows have more cells than the header row.")

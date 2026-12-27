@@ -159,6 +159,7 @@ class _SetAside:
         self.name = name
         self.reason = pd.Series("", index=table.index)
         self.issues = []
+        self.why = {}  # what to say about each reason
         self.harmless = set()  # reasons that leave nothing out of the totals
 
     def add(self, bad, reason, summary, level="Warning", harmless=False):
@@ -167,8 +168,15 @@ class _SetAside:
             self.harmless.add(reason)
         if new.any():
             self.reason[new] = reason
+            self.why[reason] = summary
             count = int(new.sum())
             self.issues.append(Issue(level, f"{self.name}: {_plural(count, 'row')} set aside, {summary}."))
+
+    def nothing_left(self):
+        """What to say when every row was set aside: that it happened, and the most common reason."""
+        counts = self.reason[self.reason != ""].value_counts()
+        why = f" {_plural(int(counts.iloc[0]), 'row')} set aside, {self.why[counts.index[0]]}." if len(counts) else ""
+        return Issue("Stop", f"{self.name}: no usable rows are left.{why}")
 
     def lost(self, dates):
         """The dates of the rows whose figures are now missing from the totals."""
@@ -212,7 +220,7 @@ def check_sales(raw, mapping, day_first=None, today=None):
     issues += aside.issues
     clean = table[good].copy()
     if clean.empty:
-        issues.append(Issue("Stop", "sales.csv: no usable rows are left."))
+        issues.append(aside.nothing_left())
         return Result(rejected=rejected, issues=issues)
     clean["sold_at"] = sold_at[good]
     whole = (quantity[good] % 1 == 0).all()  # some shops sell 1.5 kg or 2.5 metres
@@ -275,7 +283,7 @@ def check_item_costs(raw, mapping, day_first=None, today=None):
     issues += aside.issues
     clean = table[good].copy()
     if clean.empty:
-        issues.append(Issue("Stop", "item_costs.csv: no usable rows are left."))
+        issues.append(aside.nothing_left())
         return Result(rejected=rejected, issues=issues)
     clean["effective_from"] = starts[good]
     clean["unit_cost_aed"] = cost[good].astype(float)
@@ -330,7 +338,7 @@ def _finish(result, table, aside, dates):
     good, result.rejected = aside.split()
     result.issues += aside.issues
     if not good.any():
-        result.issues.append(Issue("Stop", f"{aside.name}: no usable rows are left."))
+        result.issues.append(aside.nothing_left())
         return None
     return good
 

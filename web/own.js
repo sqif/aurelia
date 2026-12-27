@@ -68,7 +68,7 @@ window.Own = (() => {
         `${pickFile(kind)}${other.type ? `<button data-type="${other.type}" aria-expanded="${!!typing}">${typing ? "Done" : "Type it in"}</button>` : ""}${other.none && !typed && !wagesTyped ? `<button data-none="${other.none}">${other.say}</button>` : ""}`}</div>
       ${typing && !settled ? other.type === "bills" ? billsForm() : costsForm() : ""}</li>`;
   }
-  const billsForm = () => `<div class="o-change"><p>Write what you pay in a normal month, in ${esc(about.currency)}. Leave out what you do not have.</p><div class="o-pairs">${more.bills.map((b, i) => `<div>${i < BILLS.length ? `<label for="b-${i}">${b.name}</label>` : `<input id="bn-${i}" data-bill="${i}" data-part="name" maxlength="60" value="${esc(b.name)}" placeholder="What is it for?" aria-label="Name of this bill">`}<input id="b-${i}" data-bill="${i}" data-part="amount" inputmode="decimal" value="${esc(b.amount)}" placeholder="A month"${i < BILLS.length ? "" : ` aria-label="Amount a month"`}></div>`).join("")}</div><button data-newbill>Add another bill</button></div>`;
+  const billsForm = () => `<div class="o-change"><p>Write what you pay in a normal month, in ${esc(about.currency)}. Leave out what you do not have.</p><div class="o-pairs">${more.bills.map((b, i) => `<div>${i < BILLS.length ? `<label for="b-${i}">${b.name}</label>` : `<input id="bn-${i}" data-bill="${i}" data-part="name" maxlength="60" value="${esc(b.name)}" placeholder="What is it for?" aria-label="Name of this bill">`}<input id="b-${i}" data-bill="${i}" data-part="amount" inputmode="decimal" value="${esc(b.amount)}" placeholder="A month"${i < BILLS.length ? "" : ` aria-label="Amount a month"`}></div>`).join("")}</div>${more.bills.length < 40 ? "<button data-newbill>Add another bill</button>" : ""}</div>`;
   function costsForm() {
     if (!more.list) return `<div class="o-change"><p role="status">Looking for your products.</p></div>`;
     if (more.list.stop) return `<div class="o-change"><p>${esc(more.list.stop)}</p></div>`;
@@ -80,7 +80,7 @@ window.Own = (() => {
     const limits = [["margin", "A product should keep at least this much of each sale, in %"], ["waste", "Throwing away more than this is too much, in %"], ["staff", "People needed at any time"], ["smallest", `Smallest problem worth showing, in ${about.currency} a month`]];
     const events = more.events.filter(e => e.what.trim() && e.from).length, set = limits.filter(([id]) => String(about[id] ?? "").trim() !== "").length;
     return extra("closed", "Days you are closed", more.closed.size ? [...more.closed].sort().map(d => DAYS[d]).join(", ") : "So quiet days are not taken for missing records", `<div class="o-days">${DAYS.map((d, i) => `<label><input type="checkbox" id="d-${i}" data-closed="${i}"${more.closed.has(i) ? " checked" : ""}><span>${d}</span></label>`).join("")}</div>`)
-      + extra("events", "Special days or changes", events ? `${events} added` : "Ramadan, a sale, a new price, a renovation", `<p>AURELIA mentions these beside a problem that happened at the same time.</p>${more.events.map((e, i) => `<div class="o-event"><label>What happened<input id="e-${i}" data-event="${i}" data-part="what" maxlength="80" value="${esc(e.what)}"></label><label>From<input type="date" id="ef-${i}" data-event="${i}" data-part="from" value="${esc(e.from)}"></label><label>To, if longer than a day<input type="date" id="et-${i}" data-event="${i}" data-part="to" value="${esc(e.to)}"></label><button data-noevent="${i}">Remove</button></div>`).join("")}<button data-newevent>Add a special day</button>`)
+      + extra("events", "Special days or changes", events ? `${events} added` : "Ramadan, a sale, a new price, a renovation", `<p>AURELIA mentions these beside a problem that happened at the same time.</p>${more.events.map((e, i) => `<div class="o-event"><label>What happened<input id="e-${i}" data-event="${i}" data-part="what" maxlength="80" value="${esc(e.what)}"></label><label>From<input type="date" id="ef-${i}" data-event="${i}" data-part="from" value="${esc(e.from)}"></label><label>To, if longer than a day<input type="date" id="et-${i}" data-event="${i}" data-part="to" value="${esc(e.to)}"></label><button data-noevent="${i}">Remove</button></div>`).join("")}${more.events.length < 20 ? "<button data-newevent>Add a special day</button>" : ""}`)
       + extra("goal", "Your sales goal", String(more.goal).trim() ? `${esc(more.goal)} a month` : "See how far you are from it", `<label class="o-one">Sales you aim for in a month, in ${esc(about.currency)}, without tax<input id="o-goal" data-more="goal" inputmode="decimal" value="${esc(more.goal)}"></label>`)
       + extra("limits", "Your own limits", set ? `${set} set` : "AURELIA picks limits that fit your business", `<div class="o-grid">${limits.map(([id, text]) => `<label>${text}<input id="o-${id}" data-about="${id}" inputmode="decimal" value="${esc(about[id] || "")}" placeholder="Let AURELIA pick"></label>`).join("")}</div>`)
       + extra("note", "A note", more.note.trim() ? "Added" : "Anything else worth remembering", `<label class="o-one">It is shown with your results. It does not change any figure.<textarea id="o-note" data-more="note" rows="3" maxlength="1000">${esc(more.note)}</textarea></label>`);
@@ -92,7 +92,7 @@ window.Own = (() => {
     return message ? `<b>${esc(message)}</b>` : !files.length ? "" : ready ? `Ready. Amounts are in <b>${esc(about.currency)}</b>, with <b>${String(about.vat).trim() === "" ? "tax not filled in" : esc(about.vat) + "% tax"}</b> included.` : of("sales").length ? "Answer the question about your sales file to continue." : "Now add your sales file: what you sold, when and for how much.";
   }
   function draw() {
-    const focus = document.activeElement?.id, top = box.scrollTop, ready = files.length && usable("sales");
+    const held = document.activeElement, inside = box.contains(held) && held !== box, focus = inside && held.id, mark = inside && [...held.attributes].find(a => a.name.startsWith("data-")), top = box.scrollTop, ready = files.length && usable("sales");
     box.innerHTML = `<div class="o-page">
       <button class="o-close" data-close>Close</button>
       <h1>Add your files</h1>
@@ -112,7 +112,8 @@ window.Own = (() => {
       ${files.length ? `<div class="o-foot">${message === "dates" ? `<div class="o-ask" role="alert"><p><b>One question about your dates.</b> In your files, does 03/04/2026 mean 3 April or 4 March?</p><button data-day="1">3 April, day first</button><button data-day="0">4 March, month first</button></div>`
         : `<p role="status" id="o-say">${say()}</p><button class="o-main" data-analyse${ready && !busy ? "" : " disabled"}>${busy ? "Working" : "Analyse my business"}</button>`}</div>` : message ? `<p role="alert" class="o-lead"><b>${esc(message)}</b></p>` : ""}</div>`;
     box.scrollTop = top;
-    if (focus) document.getElementById(focus)?.focus({ preventScroll: true });
+    // Drawing again removes the button that was pressed. Its place is kept for people who use the keyboard.
+    if (inside) ((focus && document.getElementById(focus)) || (mark && [...box.querySelectorAll(`[${mark.name}]`)].find(e => e.getAttribute(mark.name) === mark.value && !e.disabled)) || box.querySelector("[data-close]")).focus({ preventScroll: true });
   }
 
   // ---- What the buttons do ----
@@ -143,7 +144,22 @@ window.Own = (() => {
     catch { more.list = { stop: "AURELIA is not answering. Is its window still open?" }; }
     draw();
   }
+  // Something half typed would be left out without a word, so the owner is asked about it first.
+  function halfTyped() {
+    const text = v => String(v).trim(), names = new Set();
+    if (!of("expenses").length) for (const [i, b] of more.bills.entries()) {
+      if (i >= BILLS.length && !text(b.name) && text(b.amount)) return `One bill of ${text(b.amount)} has no name. Write what it is for, or clear the amount.`;
+      if (i >= BILLS.length && text(b.name) && !text(b.amount)) return `The bill "${text(b.name)}" has no amount. Write what you pay a month, or clear its name.`;
+      if (text(b.name) && text(b.amount)) { const n = text(b.name).toLowerCase(); if (names.has(n)) return `The bill "${text(b.name)}" is there twice. Put the two amounts together, or give one another name.`; names.add(n); }
+    }
+    for (const e of more.events) {
+      if (text(e.what) && !e.from) return `The special day "${text(e.what)}" needs a date.`;
+      if (!text(e.what) && (e.from || e.to)) return "A special day has a date but no name. Write what happened, or remove it.";
+    }
+    return null;
+  }
   async function analyse() {
+    message = halfTyped(); if (message) return draw();
     busy = true; message = null; draw();
     try {
       const without = id => about[id] === true && !of({ no_item_costs: "item_costs", no_staff: "staff_shifts", no_waste: "inventory" }[id]).length;
@@ -241,8 +257,10 @@ window.Own = (() => {
       message = null; draw();
     });
     const over = on => e => { e.preventDefault(); $("#o-drop")?.classList.toggle("over", on); };
+    // Closing the file window without choosing forgets which button opened it.
+    box.addEventListener("cancel", () => { wanted = null; });
     box.addEventListener("dragover", over(true)); box.addEventListener("dragleave", over(false));
-    box.addEventListener("drop", e => { over(false)(e); take(e.dataTransfer.files); });
+    box.addEventListener("drop", e => { over(false)(e); wanted = null; take(e.dataTransfer.files); });
     // A file dropped anywhere on the page opens this screen with it.
     document.addEventListener("dragover", e => { if (here) e.preventDefault(); });
     document.addEventListener("drop", e => { if (!here || box.open || !e.dataTransfer?.files.length) return; e.preventDefault(); start(); take(e.dataTransfer.files); });
