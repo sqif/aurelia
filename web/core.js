@@ -58,6 +58,8 @@ window.Aurelia = (() => {
   const PLACE = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
   const SORTS = { gross: ["Earns the most", p => p.gross ?? -1], units: ["Sells the most", p => p.units], margin: ["Keeps the most of each sale", p => p.margin ?? -1] };
 
+  // A phone or a small tablet, upright or on its side. The same rule is in own.css.
+  const phone = () => matchMedia("(max-width:900px),(orientation:landscape) and (max-height:520px) and (min-width:560px)").matches;
   function start({ panel, nav, key, onChange }) {
     const state = { view: "home", finding: null, product: null, asked: null, top: "results", part: "evidence", sort: "gross", lab: {}, from: null };
     let decided = {};
@@ -248,8 +250,10 @@ window.Aurelia = (() => {
     function draw(keep, still) {
       const held = document.activeElement, holder = panel.contains(held) ? panel : nav.contains(held) ? nav : null, mark = holder && [...held.attributes].find(a => a.name.startsWith("data-"));
       const f = byKey[state.finding];
-      panel.innerHTML = (hasTops() ? strip(TOPS, "top", state.top) : "") + (f ? detail(f) : hasTops() && state.top === "checked" ? checked() : hasTops() && state.top === "files" ? files() : state.view === "home" ? home() : state.view === "products" ? products() : state.view === "decisions" ? decisions() : state.view === "ask" ? ask() : findings(state.view));
-      if (!keep) panel.scrollTop = 0;
+      const was = panel.scrollTop;
+      panel.innerHTML = '<div class="sheet">' + (hasTops() ? strip(TOPS, "top", state.top) : "") + (f ? detail(f) : hasTops() && state.top === "checked" ? checked() : hasTops() && state.top === "files" ? files() : state.view === "home" ? home() : state.view === "products" ? products() : state.view === "decisions" ? decisions() : state.view === "ask" ? ask() : findings(state.view)) + "</div>";
+      // On a phone the text slides up over the picture. A new tab inside the panel must not make it fall down again.
+      if (!keep) panel.scrollTop = still && phone() ? Math.min(was, parseFloat(getComputedStyle(panel).paddingTop)) : 0;
       fillLab();
       nav.innerHTML = VIEWS.map(([id, n]) => `<button data-view="${id}"${id === state.view ? ' aria-current="page"' : ""}>${n}${id === "decisions" ? ` <small>${done()}/${D.findings.length}</small>` : HEAD[id] ? ` <small>${group(id).length}</small>` : ""}</button>`).join("");
       const at = nav.querySelector("[aria-current]");
@@ -311,5 +315,5 @@ window.Aurelia = (() => {
     draw();
     return { go, open, pick, question, state, change, redraw: () => draw(true) };
   }
-  return { get D() { return D; }, get byKey() { return byKey; }, get ids() { return Object.keys(ALL); }, of: id => ALL[id], add: (id, data) => { ALL[id] = data; }, use, parts, complete, priced, period, month, recent, marked, isDay, short, kind, groupOf, productOf, aed, esc, start, weekday };
+  return { get D() { return D; }, get byKey() { return byKey; }, get ids() { return Object.keys(ALL); }, of: id => ALL[id], add: (id, data) => { ALL[id] = data; }, use, parts, complete, priced, period, month, recent, marked, isDay, short, kind, groupOf, productOf, aed, esc, start, weekday, phone };
 })();

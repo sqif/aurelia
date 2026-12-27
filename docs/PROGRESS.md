@@ -26,6 +26,7 @@
 | 13 Ask AURELIA in the new design | An Ask tab with ready-made questions for the examples and for own files, answered by code. The paid AI stays off. 679 tests pass | 2026-12-27 |
 | 14 Click everything | Every button pressed from every screen, plus random clicking, by a program using a real browser. Bugs found and fixed. 681 tests pass | 2026-12-27 |
 | 15 Two examples | My decision: the app shows only the technology company and the café. The flower shop stays as a test. 680 tests pass | 2026-12-27 |
+| 16 Phones | Its own layout for phones and small tablets, upright and on their side. Tested with finger taps and swipes at eight sizes in a browser, not yet on a real phone. Loading your own files still needs the laptop | 2026-12-27 |
 
 ## Click everything (step 14)
 Bugs found and fixed:

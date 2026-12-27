@@ -155,10 +155,11 @@ function load() {
   beans.length = Math.min(beans.length, N);
   while (beans.length < N) beans.push({ x: W / 2, y: H / 2, vx: 0, vy: 0, tx: 0, ty: 0, s: 10, ts: 10, r: (Math.random() - .5) * 1.2, c: DARK, group: 0, wait: 0, i: beans.length });
 }
+let cup = { x: 0, y: 0, hole: 104 }; // the middle of the opening ring: the Start button
 let W = 0, H = 0, groups = [], mode = "cup", now = null, spin = .12, mouse = null, busy = 0;
 
-const small = () => innerWidth <= 900;
-const area = () => small() ? { l: 12, r: W - 12, t: 104, b: H - 48 } : { l: 34, r: W - 34, t: 120, b: H - 150 };
+const small = () => Aurelia.phone();
+const area = () => small() ? { l: 10, r: W - 10, t: 4, b: H - 46 } : { l: 34, r: W - 34, t: 120, b: H - 150 };
 
 // Straight piles standing side by side, all with the same size of coin.
 function piles(gs) {
@@ -176,7 +177,7 @@ function piles(gs) {
 }
 // Round heaps, one for each product.
 function heaps(gs) {
-  const a = area(), cols = small() ? (gs.length > 12 ? 5 : 4) : W > 860 ? 4 : 3, rows = Math.ceil(gs.length / cols), cw = (a.r - a.l) / cols, ch = (a.b + (small() ? 20 : 40) - a.t) / rows, text = small() ? 40 : gs.some(g => g.name.length > 22) ? 56 : 42;
+  const a = area(), cols = small() ? (gs.every(g => g.name.length < 19 && g.name.split(" ").every(w => w.length < 10)) ? 6 : 4) : W > 860 ? 4 : 3, rows = Math.ceil(gs.length / cols), cw = (a.r - a.l) / cols, ch = (a.b + (small() ? 20 : 40) - a.t) / rows, text = small() ? 40 : gs.some(g => g.name.length > 22) ? 56 : 42;
   const s = Math.min(cw * .94, ch - text) / (2 * .56 * Math.sqrt(Math.max(...gs.map(g => g.n))));
   let k = 0;
   gs.forEach((g, j) => {
@@ -222,6 +223,7 @@ function arrange(st) {
 }
 function size() {
   const r = stage.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+  const g = $("#go").getBoundingClientRect(); if (g.width) cup = { x: g.x + g.width / 2 - r.x, y: g.y + g.height / 2 - r.y, hole: g.width / 2 + 18 };
   W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0);
   if (mode === "piles" && now) arrange(now);
 }
@@ -240,10 +242,10 @@ function move(t) {
   const dt = 1;
   if (mode === "cup") {
     turn += spin * .02 * dt;
-    const hole = 104, edge = Math.max(150, Math.min(W / 2 - 8, H * .435 - (W < 600 ? 190 : 155))), s = Math.min(14, Math.sqrt((edge * edge - hole * hole) / (N * .31)));
+    const hole = cup.hole, edge = Math.max(hole + 46, Math.min(W / 2 - 8, cup.y - (W < 600 ? 190 : 155))), s = Math.min(14, Math.sqrt((edge * edge - hole * hole) / (N * .31)));
     for (const b of beans) {
       const q = Math.sqrt(hole * hole + (b.i + .5) * s * s * .31), a = b.i * 2.39996 + turn * (1 + 60 / q);
-      b.tx = W / 2 + Math.cos(a) * q; b.ty = H * .435 + Math.sin(a) * q; b.s = b.ts = s; b.x += (b.tx - b.x) * .2 * dt; b.y += (b.ty - b.y) * .2 * dt;
+      b.tx = cup.x + Math.cos(a) * q; b.ty = cup.y + Math.sin(a) * q; b.s = b.ts = s; b.x += (b.tx - b.x) * .2 * dt; b.y += (b.ty - b.y) * .2 * dt;
       b.c = b.i % 24 ? CUP[b.i * 7 % 4] : COLOUR.kept;
     }
   } else for (const b of beans) {
@@ -267,15 +269,18 @@ function paint() {
 requestAnimationFrame(frame);
 
 const tip = $("#tip");
-stage.addEventListener("pointermove", e => {
+const point = e => {
   const r = stage.getBoundingClientRect(); mouse = { x: e.clientX - r.left, y: e.clientY - r.top };
   if (mode !== "piles") return;
   let best = null, far = 900;
   for (const b of beans) { const m = (b.tx - mouse.x) ** 2 + (b.ty - mouse.y) ** 2; if (m < far) { far = m; best = b; } }
   tip.style.opacity = best ? 1 : 0;
   if (best) { tip.textContent = groups[best.group].tip; tip.style.left = Math.min(innerWidth - 250, e.clientX + 16) + "px"; tip.style.top = e.clientY + 18 + "px"; }
-});
-stage.addEventListener("pointerleave", () => { mouse = null; tip.style.opacity = 0; });
+};
+stage.addEventListener("pointermove", point); stage.addEventListener("pointerdown", point);
+// A finger is lifted at once, so what it touched stays readable until the next tap.
+stage.addEventListener("pointerleave", e => { mouse = null; if (e.pointerType === "mouse") tip.style.opacity = 0; });
+document.addEventListener("pointerdown", e => { if (!stage.contains(e.target)) tip.style.opacity = 0; }, true);
 
 // The start screen and the business switcher are shared by both looks: see own.js.
 let app = null;

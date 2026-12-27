@@ -2,7 +2,7 @@
 {
 const { aed, esc } = Aurelia;
 const $ = s => document.querySelector(s), stage = $("#stage"), marks = $("#marks"), tip = $("#tip");
-const calm = matchMedia("(prefers-reduced-motion:reduce)").matches, TAU = Math.PI * 2;
+const calm = matchMedia("(prefers-reduced-motion:reduce)").matches, touch = matchMedia("(hover:none)").matches, TAU = Math.PI * 2;
 // The colours of this look. Each page sets its own in window.LOOK, and leaves out what stays the same.
 const LOOK = { gray: [.16, .18, .21], lit3: [1.5, 1.55, 1.65], dim: [.055, .075, .16], light: [.3, .33, .38], busy: q => [.05 + q * .3, .055 + q * .32, .065 + q * .36],
   sky: 0xdfe8ff, ground: 0x0a1a66, side: 0x7ea2ff, metal: 0x24272b, hub: 0x08090a, coreOff: [.08, .12, .2], coreOn: [.3, .52, 1], coins: null, ...window.LOOK };
@@ -196,14 +196,14 @@ function arrange(st) {
     st.view !== "home" ? show(D.total.net_sales, `sales${D.vat ? " without VAT" : ""}, ${Aurelia.period()}`) : Aurelia.complete() ? show(D.operating.operating_profit, `left for the owner, ${Aurelia.period()}`) : !Aurelia.priced() ? show(D.total.net_sales, "sales. Profit needs the cost of each product") : show(D.total.gross_profit, "gross profit, before rent, wages and other bills");
   }
   near.firstChild.textContent = `Scroll to zoom. ${blades.some(b => b.go) ? "Click a part to open it." : "Point at a day to read it."}`;
-  if (matchMedia("(hover:none)").matches) key.textContent = key.textContent.replace(" Drag to turn it.", "").replace("Click one", "Tap one") + " Pinch to zoom.";
+  if (touch) key.textContent = key.textContent.replace(" Drag to turn it.", "").replace("Click one", "Tap one") + " Pinch to zoom.";
   marks.innerHTML = labels.map(l => `<span class="${l.dim ? "dim" : ""} ${l.low ? "low" : ""}">${esc(W < 600 ? l.text.split(":")[0] : l.text)}</span>`).join("");
 }
 
 function size() {
   const r = stage.getBoundingClientRect(); W = r.width; H = r.height; if (!gl) return;
-  gl.setSize(W, H); cam.aspect = W / H; zoom = Math.max(1, 1.1 / cam.aspect) * (W < 600 ? 1.12 : 1); cam.updateProjectionMatrix();
-  const z = $("#zoom"); if (z) { z.style.right = innerWidth - r.right + 20 + "px"; z.style.bottom = innerHeight - r.bottom + (r.right < innerWidth ? 98 : 44) + "px"; }
+  gl.setSize(W, H); cam.aspect = W / H; zoom = Math.max(1, 1.1 / cam.aspect) * (W < 600 || Aurelia.phone() ? 1.12 : 1); cam.updateProjectionMatrix();
+  const z = $("#zoom"); if (z) { const p = Aurelia.phone(); z.style.right = innerWidth - r.right + (p ? 10 : 20) + "px"; z.style.bottom = innerHeight - r.bottom + (p ? 8 : r.right < innerWidth ? 98 : 44) + "px"; }
 }
 const sizer = new ResizeObserver(size); sizer.observe(stage); size();
 
@@ -214,9 +214,9 @@ function frame(t) {
   const dt = Math.min(.1, (t - last) / 1000), k = calm ? 1 : 1 - Math.exp(-dt * 5); last = t;
   fast += ((mode === "spin" ? 9 : 0) - fast) * Math.min(1, dt * (mode === "spin" ? 1.6 : 2.6));
   if (mode !== "on" || !(drag || over || eye.z > 1)) yaw += calm ? 0 : (speed + fast) * dt;
-  const far = (mode === "on" ? 20.4 : 17.5) * zoom * (LOOK.coins && W < 600 && mode === "off" ? .7 : 1), want = mode === "off" ? 1.18 : tilt;
+  const far = (mode === "on" ? Aurelia.phone() ? 16 : 20.4 : 17.5) * zoom * (LOOK.coins && W < 600 && mode === "off" ? .7 : 1), want = mode === "off" ? 1.18 : tilt;
   cam.userData.t = cam.userData.t === undefined ? want : cam.userData.t + (want - cam.userData.t) * k; cam.userData.f = cam.userData.f === undefined ? far : cam.userData.f + (far - cam.userData.f) * k;
-  cam.position.set(0, Math.sin(cam.userData.t) * cam.userData.f, Math.cos(cam.userData.t) * cam.userData.f); cam.lookAt(0, 0, mode === "on" ? (W > 600 ? .95 : .85) : 0);
+  cam.position.set(0, Math.sin(cam.userData.t) * cam.userData.f, Math.cos(cam.userData.t) * cam.userData.f); cam.lookAt(0, 0, mode === "on" ? (Aurelia.phone() ? -.2 : .95) : 0);
   rig.rotation.y = yaw;
   // Zooming shows a smaller part of the same picture.
   for (const a of ["z", "x", "y"]) seen[a] += (eye[a] - seen[a]) * (calm ? 1 : 1 - Math.exp(-dt * 11));
@@ -239,14 +239,17 @@ function frame(t) {
   core.material.color.setRGB(...(mode === "off" ? LOOK.coreOff : LOOK.coreOn));
   const clear = mode === "on" ? Math.max(0, Math.min(1, (seen.z - 1.5) / 3.7)) : 0; badge.material.opacity = clear * clear * (3 - 2 * clear); badge.visible = clear > 0;
   gl.render(scene, cam);
-  const spans = marks.children;
+  const spans = marks.children, phone = Aurelia.phone(), put = [];
   labels.forEach((l, i) => {
     if (!spans[i]) return;
     const r = HUB + LONG + (labels.length > 11 ? .95 : .8) + (LOOK.coins ? .1 : 0) + (W > 600 && l.text.length > 14 ? .3 : 0); P.set(Math.cos(l.a) * r, .1, Math.sin(l.a) * r).applyMatrix4(rig.matrixWorld).project(cam);
     const x = (P.x + 1) / 2 * W, y = (1 - P.y) / 2 * H, near = seen.z > 1.02;
     spans[i].style.visibility = near && (x < 30 || x > W - 30 || y < 60 || y > H - 20) ? "hidden" : "";
     if (near) { spans[i].style.left = x + "px"; spans[i].style.top = y + "px"; return; }
-    spans[i].style.left = Math.max(W > 600 ? 62 : 44, Math.min(W - (W > 600 ? 62 : 44), (P.x + 1) / 2 * W)) + "px"; spans[i].style.top = Math.min(W > 600 ? H - 112 : H, y) + "px";
+    const side = W > 600 ? 62 : 44, sx = Math.max(side, Math.min(W - side, x)); let sy = phone ? Math.max(6, Math.min(H - 8, y)) : Math.min(H - 112, y);
+    // On a small picture two names can meet. The second one makes room, a little at a time.
+    if (phone && spans[i].offsetWidth) { for (const o of put) { const dx = Math.abs(o.x - sx), dy = sy - o.y; if (dx < 74 && Math.abs(dy) < 14) sy = o.y + (dy < 0 || !dy && sy < H / 2 ? -1 : 1) * (Math.abs(dy) + (14 - Math.abs(dy)) * Math.min(1, (74 - dx) / 14)); } put.push({ x: sx, y: sy }); }
+    spans[i].style.left = sx + "px"; spans[i].style.top = sy + "px";
   });
 }
 if (gl) requestAnimationFrame(frame);
@@ -285,7 +288,7 @@ function at(e) {
 function point(e) {
   hot = at(e); stage.style.cursor = hot?.go ? "pointer" : ""; tip.style.opacity = hot ? 1 : 0; if (!hot) return;
   const lit = app && app.state.finding && hot.go?.finding === app.state.finding;
-  tip.textContent = hot.tip + (hot.go && !lit ? hot.go.product ? "\nClick to see only this one" : "question" in hot.go ? hot.go.question === app.state.asked ? "" : "\nClick to ask it" : "\nClick to open it" : "");
+  tip.textContent = hot.tip + (hot.go && !lit ? hot.go.product ? "\nClick to see only this one" : "question" in hot.go ? hot.go.question === app.state.asked ? "" : "\nClick to ask it" : "\nClick to open it" : "").replace("Click to", touch ? "Tap to" : "Click to");
   tip.style.left = Math.max(8, Math.min(innerWidth - 270, e.clientX + 16)) + "px"; tip.style.top = Math.min(innerHeight - 110, e.clientY + 18) + "px";
 }
 stage.addEventListener("pointerdown", e => {

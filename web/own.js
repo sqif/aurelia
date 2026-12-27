@@ -185,7 +185,7 @@ window.Own = (() => {
   const title = id => { const b = Aurelia.of(id); return id === "own" ? `${b.name} (your files)` : `${b.kind[0].toUpperCase()}${b.kind.slice(1)} (fake data)`; };
   let here = false;
   function menu(now) {
-    $("#pick").innerHTML = Aurelia.ids.map(id => `<option value="${id}"${id === now ? " selected" : ""}>${esc(title(id))}</option>`).join("") + (here ? `<option value="load">${Aurelia.of("own") ? "Change my files" : "Use my own files"}</option>` : "");
+    $("#pick").innerHTML = Aurelia.ids.map(id => `<option value="${id}"${id === now ? " selected" : ""}>${esc(!Aurelia.phone() ? title(id) : innerWidth < 350 && Aurelia.of(id).fake ? `Fake ${Aurelia.of(id).kind}` : title(id).replace("fake data", "fake"))}</option>`).join("") + (here ? `<option value="load">${Aurelia.of("own") ? "Change my files" : "Use my own files"}</option>` : "");
   }
   // The businesses to choose from on the opening screen. The owner's own joins them once it is loaded.
   function choices() {

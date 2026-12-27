@@ -78,3 +78,37 @@ header{flex-wrap:nowrap!important}#pick{flex:0 1 auto;min-width:0}
 .note{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:700px){.o-file,.o-add{padding:14px}.o-file .o-do,.o-add .o-do{grid-column:2/-1;justify-content:flex-start;margin-top:6px}.o-event{grid-template-columns:1fr 1fr}.o-event label:first-child{grid-column:1/-1}.o-extra>div{padding-left:0}.o-pairs>div{grid-template-columns:minmax(0,1fr) 116px}}
 @media(max-width:600px){#own{scroll-padding-bottom:170px}.o-page{padding:22px 16px 0}#own .o-close{top:18px;right:16px}.o-drop{min-height:220px}.o-foot{flex-direction:column;align-items:stretch;gap:10px;padding:12px 0 16px}}
+/* Phones and small tablets. The picture is on top with its words above it, the text slides up over the picture, and every
+   section is in the bar at the bottom. The same rule is in core.js: phone(). */
+@media(max-width:900px),(orientation:landscape) and (max-height:520px) and (min-width:560px){
+ :root{--head:58px;--words:54px;--half:50dvh;--bar:98px}
+ header{top:7px;left:14px;right:14px;height:44px;gap:8px}#back{font-size:16px;margin-left:-4px;padding:0 4px}#pick{margin-left:auto;font-size:16px;letter-spacing:-.02em;padding:0 6px 0 10px;text-overflow:ellipsis}#mute{margin:4px 8px}
+ #key{z-index:0;top:var(--head);left:16px;right:16px;height:var(--words);max-width:none;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;line-height:17px;text-wrap:balance}
+ #stage{inset:calc(var(--head) + var(--words)) 0 auto 0;height:calc(var(--half) - var(--head) - var(--words))}body.off #stage{top:0}
+ #panel{z-index:1;inset:var(--head) 0 var(--bar) 0;width:auto;padding:calc(var(--half) - var(--head)) 0 0;border-radius:0;background:none;pointer-events:none;overscroll-behavior:contain;scroll-padding:12px 0;scrollbar-width:none}
+ .sheet{min-height:100%;padding:20px 20px 28px;border-radius:var(--o-r2) var(--o-r2) 0 0;background:var(--o-card);pointer-events:auto}
+ nav{left:0;right:0;bottom:0;width:auto;max-width:none;height:var(--bar);margin:0;padding:4px 6px;gap:0 2px;flex-wrap:wrap;align-content:center;border-radius:0;overflow:hidden}
+ nav button{flex:1 1 auto;height:44px;padding:0 5px;font-size:13px}nav small{font-size:12px}
+ #read,#zoom p,body:not(.near) #zoom{display:none}#zoom{z-index:0}
+ #marks span{font-size:12px;max-width:82px}#marks .dim,#marks .low{display:none}
+ .tag.on b{padding:2px 5px;font-size:12px}
+ #own select,#own textarea,#own input:not([type=checkbox]):not([type=file]){font-size:16px} /* an iPhone zooms in on smaller boxes */
+}
+@media(min-width:640px) and (max-width:900px){:root{--bar:54px}nav{flex-wrap:nowrap}}
+@media(hover:none){.row:hover:not([aria-pressed=true]){transform:none;background:var(--o-page)}} /* a finger leaves no shade behind */
+/* A short phone: the words of the opening must not touch the ring. */
+@media(max-width:600px) and (max-height:720px){#foot{margin-bottom:3vh}#foot p{font-size:15px;min-height:1.6em;margin-bottom:8px}#foot #mine{margin-bottom:10px}#foot legend{margin-bottom:6px}}
+@media(max-width:600px) and (max-height:600px){#start #go{width:140px;height:140px;font-size:16px}}
+/* The narrowest phones. */
+@media(max-width:345px){:root{--words:66px}#key{font-size:12px;line-height:16px}nav{gap:0;padding:4px 2px}nav button{font-size:12px;padding:0 3px}nav small{font-size:11px}#panel .tops button,#panel .tops.part button{font-size:12px;padding:0 3px}
+ #foot{margin-inline:8px}#foot p{font-size:14px}#foot label{padding:0 16px}#start h1{font-size:34px;margin-top:6vh}#start #go{width:128px;height:128px;font-size:15px}}
+/* A phone on its side: the picture on the left, the text on the right. */
+@media(orientation:landscape) and (max-height:520px) and (min-width:560px){
+ :root{--bar:52px}nav{flex-wrap:nowrap;overflow-x:auto}nav button{flex:1 0 auto}
+ header{right:calc(50% + 8px)}#key{right:calc(50% + 12px)}
+ #stage{inset:calc(var(--head) + var(--words)) 50% var(--bar) 0;height:auto}body.off #stage{inset:0 50% 0 0;height:auto}
+ #panel{inset:0 0 var(--bar) 50%;padding:0;background:var(--o-card);pointer-events:auto}.sheet{border-radius:0}
+ #start{grid-template:auto 1fr/1fr 1fr}#start #go{grid-area:1/1/3/2;align-self:center;justify-self:center;margin:0;width:140px;height:140px;font-size:16px}
+ #start h1{grid-area:1/2;justify-self:center;margin:3vh 0 0;font-size:36px}#start #foot{grid-area:2/2;align-self:center;justify-self:center;margin:0 12px}#start #mute{grid-area:1/1;justify-self:start;margin:6px}
+ #foot p{font-size:15px;min-height:1.6em;margin-bottom:8px}#foot #mine{margin-bottom:8px}#foot legend{margin-bottom:4px}
+}

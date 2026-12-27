@@ -41,6 +41,8 @@ It is a portfolio project by a future MIS (Management Information Systems) stude
 
 ![Loading your own files](docs/images/own-files.jpg)
 
+![On a phone, upright and on its side](docs/images/phone.jpg)
+
 ### Five rules it was built around
 
 | Rule | How |
