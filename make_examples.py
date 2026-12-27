@@ -1,4 +1,4 @@
-"""Works out the three fake businesses for the start screen, with the same code an owner's files go through.
+"""Works out the two fake businesses for the start screen, with the same code an owner's files go through.
 
 Run with:  python make_examples.py   (only needed after changing the checks or the sample data)
 """
@@ -40,5 +40,4 @@ def write(name, made):
 if __name__ == "__main__":
     write("tech", example(sample.TECH, "Halvora", "technology company", "USD", 0, TECH_TOLD, **TECH_LIMITS))
     write("cafe", example(sample.SAMPLES, "Creekside Coffee", "café", **CAFE_LIMITS))
-    write("flowers", example(sample.SECOND, "Marigold Lane", "flower shop", **CAFE_LIMITS))
     print("Done.")

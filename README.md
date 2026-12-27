@@ -6,8 +6,8 @@ It is a portfolio project by a future MIS (Management Information Systems) stude
 
 **Live demo:** not published yet. _(The link will go here.)_
 
-> **All the data here is FAKE.** Halvora (a technology company), Creekside Coffee (a café) and Marigold Lane (a flower
-> shop) do not exist, and every figure about them is invented. It shows the method. It is not proof of real savings: AURELIA has never been used on a real
+> **All the data here is FAKE.** The app has two examples, Halvora (a technology company) and Creekside Coffee (a café).
+> They do not exist, and every figure about them is invented. It shows the method. It is not proof of real savings: AURELIA has never been used on a real
 > business.
 
 ![The opening screen](docs/images/opening.jpg)
@@ -73,7 +73,7 @@ the answers were already known:
 - Flower shop: still 3 found, 3 partly, 1 missed. The first false alarm is gone, but a **new** one took first
   place, a side effect of one of the rule changes.
 
-The flower shop is also a weaker test than real data: the same AI wrote the checks and that data.
+The flower shop is not in the app, only in the tests. It is also a weaker test than real data: the same AI wrote the checks and that data.
 
 ## The AI analyst (switched off)
 
@@ -158,7 +158,7 @@ for free.
 | `aurelia/match.py`, `report.py`, `server.py` | Understand any business's files, build the report, and pass it to the page |
 | `app.py`, `screens/` | The first version of the app, made with Streamlit |
 | `aurelia/excel.py`, `extras.py` | Read Excel files, and use the optional information |
-| `tech_company/`, `sample_data/`, `second_business/` | The three fake businesses |
+| `tech_company/`, `sample_data/`, `second_business/` | The fake businesses. `second_business/` is a flower shop used only for testing, not shown in the app |
 | `fake_data_maker/` | Makes the fake data and holds the hidden answers. The app never reads it |
 | `tests/` | Automatic tests |
 | `docs/` | The brief, plan, progress, results and demo script |

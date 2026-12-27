@@ -6,7 +6,8 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from aurelia import answer_check, match, overview, report
+import make_examples
+from aurelia import answer_check, match, overview, report, sample
 from aurelia.answer_check import Fact
 
 WEB = Path(__file__).resolve().parent.parent / "web"
@@ -31,7 +32,7 @@ def own(products=3, costs=True, currency="USD", **flags):
     return made, {q["short"]: q for q in made["ask"]}
 
 
-@pytest.mark.parametrize("name, unit, count", [("tech", "USD", 7), ("cafe", "AED", 7), ("flowers", "AED", 5)])
+@pytest.mark.parametrize("name, unit, count", [("tech", "USD", 7), ("cafe", "AED", 7)])
 def test_every_example_answers_its_questions_in_its_own_currency(name, unit, count):
     made = example(name)
     assert len(made["ask"]) == count
@@ -62,7 +63,9 @@ def test_the_examples_show_a_refusal_and_a_stopped_answer():
 
 def test_a_loss_is_called_a_loss_and_a_missing_cost_is_not_guessed():
     assert "operating loss was AED 4,760.73" in {q["short"]: q for q in example("cafe")["ask"]}["Profit"]["text"]
-    profit = {q["short"]: q for q in example("flowers")["ask"]}["Profit"]
+    # A messier shop, only used for testing: one of its products has no cost.
+    messy = make_examples.example(sample.SECOND, "Marigold Lane", "flower shop", **make_examples.CAFE_LIMITS)
+    profit = {q["short"]: q for q in messy["ask"]}["Profit"]
     assert profit["status"] == "refused" and "Glass Vase" in profit["text"] and profit["show"] == {}
 
 

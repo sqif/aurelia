@@ -25,6 +25,7 @@
 | 12 Easy files and a tech demo | Simple file screen, Excel files, optional extra information, a Home button, an invented technology company as the main demo, and a third look. 670 tests pass | 2026-12-26 |
 | 13 Ask AURELIA in the new design | An Ask tab with ready-made questions for the examples and for own files, answered by code. The paid AI stays off. 679 tests pass | 2026-12-27 |
 | 14 Click everything | Every button pressed from every screen, plus random clicking, by a program using a real browser. Bugs found and fixed. 681 tests pass | 2026-12-27 |
+| 15 Two examples | My decision: the app shows only the technology company and the café. The flower shop stays as a test. 680 tests pass | 2026-12-27 |
 
 ## Click everything (step 14)
 Bugs found and fixed:
@@ -93,7 +94,7 @@ Bugs found and fixed:
 | `show_analyst.py` | Free demo: one answered, one refused and one blocked question |
 | `aurelia/question_rules.py` | Refuses questions about the future, and answers for the wrong dates |
 | `independent_check.py` | Works the café's figures out again without the app's code |
-| `second_business/` | The fake flower shop's six messy files |
+| `second_business/` | The fake flower shop's six messy files. Only for testing, not shown in the app |
 | `docs/RESULTS.md`, `docs/DEMO.md` | The marks, and the demo script with the newcomer test |
 | `tests/` | Includes `test_ask.py` for the chat screen |
 
@@ -202,7 +203,7 @@ My choices (2026-12-25):
 - **Check 4** reports smaller receipts when visits are steady **or rising**. Known price: a cheap new product that brings more visitors looks like a problem. I saw this false alarm on the flower shop and chose to keep the rule.
 - **Check 9** stays as it is, so it still misses regulars who leave one by one while new ones join.
 - **AED 500** stays the line for a card. Smaller problems are named in one line in "What AURELIA checked".
-- The second fake business is a flower shop.
+- The second fake business is a flower shop. On 2026-12-27 I took it out of the app: only the technology company and the café are shown.
 
 Claude's choices:
 - **Questions about the future** ("How will we do next month?", "What if I raise prices?") are refused in code before anything is sent (`question_rules.py`).

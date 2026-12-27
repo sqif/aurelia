@@ -262,7 +262,7 @@ def test_only_the_web_folder_is_served_and_only_on_this_computer(address):
 
 
 def test_the_start_screen_examples_are_up_to_date_and_fake():
-    for name in ("tech", "cafe", "flowers"):
+    for name in ("tech", "cafe"):
         text = (server.WEB / f"{name}.js").read_text(encoding="utf-8")
         assert json.loads(text.split(f".{name} = ", 1)[1].strip().rstrip(";"))["fake"] is True
 
